@@ -2,8 +2,10 @@
 
 import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase";
-import { Gift, Lock, Coins } from "lucide-react";
+import { Gift, Lock, Coins, Ticket, Copy, Check } from "lucide-react";
 import MerchandiseImage from "@/components/MerchandiseImage";
+import { useFeedback } from "@/components/FeedbackProvider";
+import { formatClaimCode } from "@/lib/claims";
 
 interface Merch {
   id: string;
@@ -20,13 +22,23 @@ interface Profile {
   points: number;
 }
 
+interface StudentRedemption {
+  id: string;
+  status: string;
+  created_at: string;
+  merchandise: { name: string; points_required: number } | null;
+}
+
 export default function MerchandisePage() {
   const [merchList, setMerchList] = useState<Merch[]>([]);
+  const [redemptions, setRedemptions] = useState<StudentRedemption[]>([]);
   const [profile, setProfile] = useState<Profile | null>(null);
   const [loading, setLoading] = useState(true);
   const [claiming, setClaiming] = useState<string | null>(null);
+  const [copiedId, setCopiedId] = useState<string | null>(null);
 
   const supabase = createClient();
+  const { toast, confirm } = useFeedback();
 
   const fetchData = async () => {
     setLoading(true);
@@ -35,17 +47,35 @@ export default function MerchandisePage() {
     } = await supabase.auth.getUser();
     if (!user) return;
 
-    const [profileRes, merchRes] = await Promise.all([
+    const [profileRes, merchRes, redRes] = await Promise.all([
       supabase.from("users").select("*").eq("id", user.id).single(),
       supabase
         .from("merchandise")
         .select("*")
         .order("points_required", { ascending: true }),
+      supabase
+        .from("redemptions")
+        .select("id, status, created_at, merchandise ( name, points_required )")
+        .eq("user_id", user.id)
+        .order("created_at", { ascending: false })
+        .limit(10),
     ]);
 
     setProfile(profileRes.data);
     setMerchList(merchRes.data || []);
+    setRedemptions((redRes.data as unknown as StudentRedemption[]) || []);
     setLoading(false);
+  };
+
+  const handleCopyCode = async (id: string) => {
+    const code = formatClaimCode(id);
+    try {
+      await navigator.clipboard.writeText(code);
+      setCopiedId(id);
+      setTimeout(() => setCopiedId(null), 1800);
+    } catch {
+      // clipboard fallback
+    }
   };
 
   useEffect(() => {
@@ -55,48 +85,40 @@ export default function MerchandisePage() {
   const handleClaim = async (merch: Merch) => {
     if (!profile) return;
     if (profile.points < merch.points_required) {
-      alert("Poin Anda tidak cukup untuk menukar merchandise ini.");
+      toast("Poin Anda tidak cukup untuk menukar merchandise ini.", "error");
       return;
     }
     if (merch.stock <= 0) {
-      alert("Stok merchandise ini sedang habis.");
+      toast("Stok merchandise ini sedang habis.", "error");
       return;
     }
-    if (!confirm(`Tukar ${merch.name} dengan ${merch.points_required} poin?`))
-      return;
+    const ok = await confirm({
+      title: "Tukar Merchandise",
+      message: `Tukar ${merch.name} dengan ${merch.points_required} poin?`,
+      confirmLabel: "Ya, Tukar",
+    });
+    if (!ok) return;
 
     setClaiming(merch.id);
     try {
-      const newPoints = profile.points - merch.points_required;
-      const { error: userError } = await supabase
-        .from("users")
-        .update({ points: newPoints })
-        .eq("id", profile.id);
-      if (userError) throw userError;
-
-      const { error: redError } = await supabase.from("redemptions").insert({
-        user_id: profile.id,
-        merchandise_id: merch.id,
-        status: "pending",
+      const res = await fetch("/api/merchandise/redeem", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ merchandiseId: merch.id }),
       });
-      if (redError) throw redError;
+      const data = (await res.json()) as { error?: string };
+      if (!res.ok) {
+        throw new Error(data.error || "Gagal menukar merchandise.");
+      }
 
-      await supabase
-        .from("merchandise")
-        .update({ stock: merch.stock - 1 })
-        .eq("id", merch.id);
-
-      await supabase.from("point_transactions").insert({
-        user_id: profile.id,
-        amount: -merch.points_required,
-        type: "redemption",
-        description: `Tukar merchandise: ${merch.name}`,
-      });
-
-      alert(`Berhasil menukar ${merch.name}! Menunggu konfirmasi admin.`);
+      toast(
+        `Berhasil menukar ${merch.name}! Tunjukkan kode klaim ke petugas.`,
+        "success",
+      );
       await fetchData();
-    } catch (err: any) {
-      alert("Gagal menukar: " + err.message);
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : "Terjadi kesalahan";
+      toast("Gagal menukar: " + msg, "error");
     } finally {
       setClaiming(null);
     }
@@ -209,6 +231,79 @@ export default function MerchandisePage() {
               </div>
             );
           })}
+        </div>
+      )}
+
+      {/* Tiket / Kode Klaim Saya */}
+      {!loading && redemptions.length > 0 && (
+        <div className="bg-white rounded-2xl p-5 sm:p-6 shadow-md shadow-sage/10 space-y-4">
+          <div className="flex items-center justify-between gap-2">
+            <div>
+              <h3 className="text-base sm:text-lg font-bold text-darkgray [font-family:var(--font-bricolage)] flex items-center gap-2">
+                <Ticket size={18} className="text-sage" /> Tiket Klaim Merchandise
+              </h3>
+              <p className="text-xs text-darkgray-medium mt-0.5">
+                Tunjukkan kode klaim ini kepada petugas bank sampah saat pengambilan.
+              </p>
+            </div>
+          </div>
+
+          <div className="divide-y divide-lightgray">
+            {redemptions.map((r) => {
+              const code = formatClaimCode(r.id);
+              return (
+                <div
+                  key={r.id}
+                  className="py-3 first:pt-0 last:pb-0 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5"
+                >
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <p className="text-sm font-bold text-darkgray truncate">
+                        {r.merchandise?.name || "Merchandise"}
+                      </p>
+                      <span
+                        className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                          r.status === "completed"
+                            ? "bg-sage/10 text-sage"
+                            : r.status === "cancelled"
+                              ? "bg-coral/10 text-coral"
+                              : "bg-amber/15 text-amber-700"
+                        }`}
+                      >
+                        {r.status === "completed"
+                          ? "Sudah Diambil"
+                          : r.status === "cancelled"
+                            ? "Dibatalkan"
+                            : "Menunggu Konfirmasi"}
+                      </span>
+                    </div>
+                    <p className="text-[11px] text-darkgray-medium mt-0.5">
+                      {new Date(r.created_at).toLocaleDateString("id-ID", {
+                        day: "numeric",
+                        month: "short",
+                        year: "numeric",
+                      })}{" "}
+                      · {r.merchandise?.points_required || 0} Poin
+                    </p>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => handleCopyCode(r.id)}
+                    className="self-start sm:self-auto inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-offwhite border border-lightgray text-xs font-mono font-bold text-darkgray hover:border-sage transition-colors"
+                    title="Salin kode klaim"
+                  >
+                    <span>{code}</span>
+                    {copiedId === r.id ? (
+                      <Check size={13} className="text-sage" />
+                    ) : (
+                      <Copy size={13} className="text-darkgray-medium" />
+                    )}
+                  </button>
+                </div>
+              );
+            })}
+          </div>
         </div>
       )}
     </div>

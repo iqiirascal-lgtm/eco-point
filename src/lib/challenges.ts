@@ -1,3 +1,4 @@
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase";
 
 export interface Challenge {
@@ -22,8 +23,10 @@ export interface UserChallenge {
 }
 
 /** Ambil semua tantangan aktif */
-export async function getActiveChallenges(): Promise<Challenge[]> {
-  const supabase = createClient();
+export async function getActiveChallenges(
+  client?: SupabaseClient,
+): Promise<Challenge[]> {
+  const supabase = client ?? createClient();
   const { data, error } = await supabase
     .from("challenges")
     .select("*")
@@ -40,8 +43,9 @@ export async function getActiveChallenges(): Promise<Challenge[]> {
 /** Ambil progress user untuk semua tantangan */
 export async function getUserChallenges(
   userId: string,
+  client?: SupabaseClient,
 ): Promise<UserChallenge[]> {
-  const supabase = createClient();
+  const supabase = client ?? createClient();
   const { data, error } = await supabase
     .from("user_challenges")
     .select("*")
@@ -55,8 +59,11 @@ export async function getUserChallenges(
 }
 
 /** Sync progress tantangan tipe 'points' dengan poin user saat ini */
-export async function syncPointsChallenges(userId: string) {
-  const supabase = createClient();
+export async function syncPointsChallenges(
+  userId: string,
+  client?: SupabaseClient,
+) {
+  const supabase = client ?? createClient();
 
   const { data: profile } = await supabase
     .from("users")
@@ -65,13 +72,13 @@ export async function syncPointsChallenges(userId: string) {
     .single();
   if (!profile) return;
 
-  const challenges = await getActiveChallenges();
+  const challenges = await getActiveChallenges(supabase);
   const pointsChallenges = challenges.filter(
     (ch) => ch.target_type === "points",
   );
   if (pointsChallenges.length === 0) return;
 
-  const userChallenges = await getUserChallenges(userId);
+  const userChallenges = await getUserChallenges(userId, supabase);
   const ucMap = new Map(userChallenges.map((uc) => [uc.challenge_id, uc]));
 
   for (const ch of pointsChallenges) {
@@ -109,11 +116,12 @@ export async function syncPointsChallenges(userId: string) {
 export async function updateChallengeProgress(
   userId: string,
   category: string,
+  client?: SupabaseClient,
 ) {
-  const supabase = createClient();
+  const supabase = client ?? createClient();
 
-  const challenges = await getActiveChallenges();
-  const userChallenges = await getUserChallenges(userId);
+  const challenges = await getActiveChallenges(supabase);
+  const userChallenges = await getUserChallenges(userId, supabase);
   const ucMap = new Map(userChallenges.map((uc) => [uc.challenge_id, uc]));
 
   for (const ch of challenges) {
@@ -152,7 +160,7 @@ export async function updateChallengeProgress(
   }
 
   // Sync tantangan tipe points (karena poin user baru saja bertambah)
-  await syncPointsChallenges(userId);
+  await syncPointsChallenges(userId, supabase);
 }
 
 /** Klaim reward tantangan yang sudah selesai */

@@ -13,6 +13,7 @@ import {
   ChevronDown,
 } from "lucide-react";
 import MerchandiseImage from "@/components/MerchandiseImage";
+import { useFeedback } from "@/components/FeedbackProvider";
 
 const BUCKET = "merchandise-images";
 
@@ -82,6 +83,8 @@ export default function AdminMerchandisePage() {
   const [showForm, setShowForm] = useState(false);
   const [editing, setEditing] = useState<Merch | null>(null);
   const [loading, setLoading] = useState(true);
+  const [submitting, setSubmitting] = useState(false);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<"all" | "aktif" | "habis">(
     "all",
@@ -99,6 +102,7 @@ export default function AdminMerchandisePage() {
   });
   const inputRef = useRef<HTMLInputElement>(null);
   const supabase = createClient();
+  const { toast, confirm } = useFeedback();
 
   const fetchMerch = async () => {
     const { data } = await supabase
@@ -114,8 +118,14 @@ export default function AdminMerchandisePage() {
   }, []);
 
   const handleFile = (f: File) => {
-    if (!f.type.startsWith("image/")) return alert("File harus berupa gambar.");
-    if (f.size > 5 * 1024 * 1024) return alert("Ukuran maksimal 5MB.");
+    if (!f.type.startsWith("image/")) {
+      toast("File harus berupa gambar.", "error");
+      return;
+    }
+    if (f.size > 5 * 1024 * 1024) {
+      toast("Ukuran gambar maksimal 5MB.", "error");
+      return;
+    }
     setFile(f);
     setPreview(URL.createObjectURL(f));
   };
@@ -144,41 +154,68 @@ export default function AdminMerchandisePage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (submitting) return;
+    setSubmitting(true);
 
-    let image_url: string | null = editing ? editing.image_url : null;
-    if (file) {
-      const ext = file.name.split(".").pop();
-      const path = `merch-${Date.now()}.${ext}`;
-      const { error: uploadError } = await supabase.storage
-        .from(BUCKET)
-        .upload(path, file);
-      if (!uploadError) {
-        const { data } = supabase.storage.from(BUCKET).getPublicUrl(path);
-        image_url = data.publicUrl;
+    try {
+      let image_url: string | null = editing ? editing.image_url : null;
+      if (file) {
+        const ext = file.name.split(".").pop();
+        const path = `merch-${Date.now()}.${ext}`;
+        const { error: uploadError } = await supabase.storage
+          .from(BUCKET)
+          .upload(path, file);
+        if (!uploadError) {
+          const { data } = supabase.storage.from(BUCKET).getPublicUrl(path);
+          image_url = data.publicUrl;
+        }
       }
-    }
 
-    if (editing) {
-      const { error } = await supabase
-        .from("merchandise")
-        .update({ ...formData, image_url })
-        .eq("id", editing.id);
-      if (error) return alert("Gagal mengubah: " + error.message);
-    } else {
-      const { error } = await supabase
-        .from("merchandise")
-        .insert([{ ...formData, image_url }]);
-      if (error) return alert("Gagal menambah: " + error.message);
-    }
+      if (editing) {
+        const { error } = await supabase
+          .from("merchandise")
+          .update({ ...formData, image_url })
+          .eq("id", editing.id);
+        if (error) {
+          toast("Gagal mengubah: " + error.message, "error");
+          return;
+        }
+        toast("Perubahan merchandise disimpan.", "success");
+      } else {
+        const { error } = await supabase
+          .from("merchandise")
+          .insert([{ ...formData, image_url }]);
+        if (error) {
+          toast("Gagal menambah: " + error.message, "error");
+          return;
+        }
+        toast("Merchandise baru berhasil ditambahkan.", "success");
+      }
 
-    resetForm();
-    fetchMerch();
+      resetForm();
+      await fetchMerch();
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   const handleDelete = async (id: string) => {
-    if (!confirm("Hapus merchandise ini?")) return;
-    await supabase.from("merchandise").delete().eq("id", id);
-    fetchMerch();
+    if (deletingId) return;
+    const ok = await confirm({
+      title: "Hapus Merchandise",
+      message: "Yakin ingin menghapus item merchandise ini?",
+      confirmLabel: "Ya, Hapus",
+      danger: true,
+    });
+    if (!ok) return;
+    setDeletingId(id);
+    try {
+      await supabase.from("merchandise").delete().eq("id", id);
+      toast("Merchandise berhasil dihapus.", "info");
+      await fetchMerch();
+    } finally {
+      setDeletingId(null);
+    }
   };
 
   // Filter + sort (client-side, instan)
@@ -341,8 +378,16 @@ export default function AdminMerchandisePage() {
             </div>
 
             <div className="flex gap-2">
-              <button type="submit" className="btn-primary text-sm">
-                {editing ? "Simpan Perubahan" : "Simpan"}
+              <button
+                type="submit"
+                disabled={submitting}
+                className="btn-primary text-sm disabled:opacity-50"
+              >
+                {submitting
+                  ? "Menyimpan..."
+                  : editing
+                    ? "Simpan Perubahan"
+                    : "Simpan"}
               </button>
               <button
                 type="button"
@@ -461,9 +506,11 @@ export default function AdminMerchandisePage() {
                   </button>
                   <button
                     onClick={() => handleDelete(m.id)}
-                    className="flex items-center justify-center gap-1 py-1.5 sm:py-2 rounded-lg bg-coral/10 text-coral hover:bg-coral/20 text-[10px] sm:text-xs font-bold transition-colors"
+                    disabled={deletingId === m.id}
+                    className="flex items-center justify-center gap-1 py-1.5 sm:py-2 rounded-lg bg-coral/10 text-coral hover:bg-coral/20 text-[10px] sm:text-xs font-bold transition-colors disabled:opacity-50"
                   >
-                    <Trash2 size={13} /> Hapus
+                    <Trash2 size={13} />{" "}
+                    {deletingId === m.id ? "..." : "Hapus"}
                   </button>
                 </div>
               </div>

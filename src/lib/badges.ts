@@ -1,3 +1,4 @@
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase";
 
 export interface Badge {
@@ -16,8 +17,10 @@ export interface UserBadge extends Badge {
 /**
  * Ambil semua badge yang tersedia di sistem
  */
-export async function getAllBadges(): Promise<Badge[]> {
-  const supabase = createClient();
+export async function getAllBadges(
+  client?: SupabaseClient,
+): Promise<Badge[]> {
+  const supabase = client ?? createClient();
   const { data, error } = await supabase
     .from("badges")
     .select("*")
@@ -33,8 +36,11 @@ export async function getAllBadges(): Promise<Badge[]> {
 /**
  * Ambil badge yang sudah diraih user
  */
-export async function getUserBadges(userId: string): Promise<UserBadge[]> {
-  const supabase = createClient();
+export async function getUserBadges(
+  userId: string,
+  client?: SupabaseClient,
+): Promise<UserBadge[]> {
+  const supabase = client ?? createClient();
   const { data, error } = await supabase
     .from("user_badges")
     .select(
@@ -50,17 +56,23 @@ export async function getUserBadges(userId: string): Promise<UserBadge[]> {
     return [];
   }
 
-  return (data || []).map((ub: any) => ({
-    ...ub.badges,
-    earned_at: ub.earned_at,
-  }));
+  return (data || []).map((ub) => {
+    const row = ub as unknown as {
+      earned_at: string;
+      badges: Badge;
+    };
+    return {
+      ...row.badges,
+      earned_at: row.earned_at,
+    };
+  });
 }
 
 /**
  * Hitung statistik user untuk cek kriteria badge
  */
-async function getUserStats(userId: string) {
-  const supabase = createClient();
+async function getUserStats(userId: string, client?: SupabaseClient) {
+  const supabase = client ?? createClient();
 
   // Hitung total submission approved
   const { count: totalSubmissions } = await supabase
@@ -105,12 +117,15 @@ async function getUserStats(userId: string) {
  * Dipanggil setelah admin approve submission
  * @returns Array badge baru yang di-award
  */
-export async function checkAndAwardBadges(userId: string): Promise<Badge[]> {
-  const supabase = createClient();
+export async function checkAndAwardBadges(
+  userId: string,
+  client?: SupabaseClient,
+): Promise<Badge[]> {
+  const supabase = client ?? createClient();
 
-  const stats = await getUserStats(userId);
-  const allBadges = await getAllBadges();
-  const userBadges = await getUserBadges(userId);
+  const stats = await getUserStats(userId, supabase);
+  const allBadges = await getAllBadges(supabase);
+  const userBadges = await getUserBadges(userId, supabase);
 
   // Badge yang sudah dimiliki user
   const ownedBadgeIds = new Set(userBadges.map((b) => b.id));
@@ -123,31 +138,25 @@ export async function checkAndAwardBadges(userId: string): Promise<Badge[]> {
     if (ownedBadgeIds.has(badge.id)) continue;
 
     // Cek kriteria
-    let earned = false;
     const value = stats[badge.criteria_type];
+    if (value < badge.criteria_value) continue;
 
-    if (value >= badge.criteria_value) {
-      earned = true;
-    }
+    // Insert ke user_badges
+    const { error } = await supabase.from("user_badges").insert({
+      user_id: userId,
+      badge_id: badge.id,
+    });
 
-    if (earned) {
-      // Insert ke user_badges
-      const { error } = await supabase.from("user_badges").insert({
+    if (!error) {
+      newBadges.push(badge);
+
+      // Insert ke point_transactions untuk riwayat (bonus badge)
+      await supabase.from("point_transactions").insert({
         user_id: userId,
-        badge_id: badge.id,
+        amount: 0,
+        type: "badge_bonus",
+        description: `Meraih badge: ${badge.name}`,
       });
-
-      if (!error) {
-        newBadges.push(badge);
-
-        // Insert ke point_transactions untuk riwayat (bonus badge)
-        await supabase.from("point_transactions").insert({
-          user_id: userId,
-          amount: 0,
-          type: "badge_bonus",
-          description: `Meraih badge: ${badge.name}`,
-        });
-      }
     }
   }
 

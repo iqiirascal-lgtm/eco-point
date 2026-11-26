@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase";
 import { Check, X, Clock, ChevronLeft, ChevronRight, Eye } from "lucide-react";
+import { useFeedback } from "@/components/FeedbackProvider";
 
 interface Submission {
   id: string;
@@ -24,9 +25,14 @@ export default function VerifikasiPage() {
   >("pending");
   const [page, setPage] = useState(1);
   const [loading, setLoading] = useState(true);
+  const [processingId, setProcessingId] = useState<string | null>(null);
   const [detail, setDetail] = useState<Submission | null>(null);
+  const [awardPoints, setAwardPoints] = useState<number>(10);
+  const [rejectTarget, setRejectTarget] = useState<Submission | null>(null);
+  const [rejectReason, setRejectReason] = useState("");
 
   const supabase = createClient();
+  const { toast } = useFeedback();
 
   const fetchSubmissions = async () => {
     setLoading(true);
@@ -60,62 +66,88 @@ export default function VerifikasiPage() {
   const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   const paged = filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
 
-  /* ===== Logika Approve (poin + badge + misi) TETAP SAMA ===== */
-  const handleApprove = async (id: string) => {
-    const points = 10;
-
-    await supabase
-      .from("waste_submissions")
-      .update({ status: "approved", points_earned: points })
-      .eq("id", id);
-
-    const submission = submissions.find((s) => s.id === id);
-    if (submission) {
-      const { data: user } = await supabase
-        .from("users")
-        .select("points")
-        .eq("id", submission.user_id)
-        .single();
-
-      const newPoints = (user?.points || 0) + points;
-      await supabase
-        .from("users")
-        .update({ points: newPoints })
-        .eq("id", submission.user_id);
-
-      await supabase.from("point_transactions").insert({
-        user_id: submission.user_id,
-        amount: points,
-        type: "submission",
-        description: `Setoran ${submission.category === "plastic" ? "plastik" : "kertas"} disetujui`,
+  /* ===== Logika Approve & Reject via Server API ===== */
+  const handleApprove = async (id: string, customPoints = 10) => {
+    if (processingId) return;
+    setProcessingId(id);
+    try {
+      const res = await fetch("/api/admin/verifications", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          submissionId: id,
+          action: "approve",
+          points: customPoints,
+        }),
       });
+      const data = (await res.json()) as {
+        points?: number;
+        newBadges?: string[];
+        error?: string;
+      };
+      if (!res.ok) {
+        toast(data.error || "Gagal menyetujui setoran.", "error");
+        return;
+      }
 
-      const { checkAndAwardBadges } = await import("@/lib/badges");
-      const newBadges = await checkAndAwardBadges(submission.user_id);
-
-      const { updateChallengeProgress } = await import("@/lib/challenges");
-      await updateChallengeProgress(submission.user_id, submission.category);
-
+      const points = data.points || customPoints;
+      const newBadges = data.newBadges || [];
       if (newBadges.length > 0) {
-        alert(
-          `✅ Disetujui! +${points} poin\n🎖️ Badge baru diraih: ${newBadges.map((b) => b.name).join(", ")}`,
+        toast(
+          `Disetujui! +${points} poin\nBadge baru diraih: ${newBadges.join(", ")}`,
+          "success",
         );
       } else {
-        alert(`✅ Disetujui! +${points} poin`);
+        toast(`Disetujui! +${points} poin`, "success");
       }
+      setDetail(null);
+      await fetchSubmissions();
+    } catch {
+      toast("Terjadi kesalahan jaringan saat menyetujui setoran.", "error");
+    } finally {
+      setProcessingId(null);
     }
-    setDetail(null);
-    fetchSubmissions();
   };
 
-  const handleReject = async (id: string) => {
-    if (!confirm("Tolak setoran ini?")) return;
-    await supabase
-      .from("waste_submissions")
-      .update({ status: "rejected", points_earned: 0 })
-      .eq("id", id);
-    setDetail(null);
-    fetchSubmissions();
+  const handleRejectConfirm = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!rejectTarget || processingId) return;
+    setProcessingId(rejectTarget.id);
+    try {
+      const res = await fetch("/api/admin/verifications", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          submissionId: rejectTarget.id,
+          action: "reject",
+          reason: rejectReason.trim(),
+        }),
+      });
+      const data = (await res.json()) as { error?: string };
+      if (!res.ok) {
+        toast(data.error || "Gagal menolak setoran.", "error");
+        return;
+      }
+      toast("Setoran berhasil ditolak.", "info");
+      setRejectTarget(null);
+      setRejectReason("");
+      setDetail(null);
+      await fetchSubmissions();
+    } catch {
+      toast("Terjadi kesalahan jaringan saat menolak setoran.", "error");
+    } finally {
+      setProcessingId(null);
+    }
+  };
+
+  const openDetailModal = (sub: Submission) => {
+    setAwardPoints(sub.points_earned && sub.points_earned > 0 ? sub.points_earned : 10);
+    setDetail(sub);
+  };
+
+  const openRejectModal = (sub: Submission) => {
+    setRejectReason("");
+    setRejectTarget(sub);
   };
 
   const formatDate = (d: string) =>
@@ -212,7 +244,7 @@ export default function VerifikasiPage() {
                   {sub.photo_url && (
                     <button
                       type="button"
-                      onClick={() => setDetail(sub)}
+                      onClick={() => openDetailModal(sub)}
                       className="shrink-0 rounded-lg overflow-hidden border border-lightgray hover:opacity-85 transition-opacity"
                     >
                       <img
@@ -257,21 +289,24 @@ export default function VerifikasiPage() {
                   {sub.status === "pending" && (
                     <>
                       <button
-                        onClick={() => handleApprove(sub.id)}
-                        className="flex-1 min-w-[100px] flex items-center justify-center gap-1.5 bg-sage text-white rounded-lg px-3 py-2 text-xs font-bold hover:bg-sage-dark transition-colors"
+                        onClick={() => handleApprove(sub.id, 10)}
+                        disabled={processingId === sub.id}
+                        className="flex-1 min-w-[100px] flex items-center justify-center gap-1.5 bg-sage text-white rounded-lg px-3 py-2 text-xs font-bold hover:bg-sage-dark transition-colors disabled:opacity-50"
                       >
-                        <Check size={14} /> Setujui
+                        <Check size={14} />{" "}
+                        {processingId === sub.id ? "Memproses..." : "Setujui"}
                       </button>
                       <button
-                        onClick={() => handleReject(sub.id)}
-                        className="flex-1 min-w-[100px] flex items-center justify-center gap-1.5 bg-coral text-white rounded-lg px-3 py-2 text-xs font-bold hover:opacity-90 transition-opacity"
+                        onClick={() => openRejectModal(sub)}
+                        disabled={processingId === sub.id}
+                        className="flex-1 min-w-[100px] flex items-center justify-center gap-1.5 bg-coral text-white rounded-lg px-3 py-2 text-xs font-bold hover:opacity-90 transition-opacity disabled:opacity-50"
                       >
                         <X size={14} /> Tolak
                       </button>
                     </>
                   )}
                   <button
-                    onClick={() => setDetail(sub)}
+                    onClick={() => openDetailModal(sub)}
                     className="flex-1 min-w-[110px] flex items-center justify-center gap-1.5 bg-lightgray/50 text-darkgray rounded-lg px-3 py-2 text-xs font-bold hover:bg-lightgray transition-colors"
                   >
                     <Eye size={14} /> Lihat Detail
@@ -348,7 +383,7 @@ export default function VerifikasiPage() {
                       {sub.photo_url && (
                         <button
                           type="button"
-                          onClick={() => setDetail(sub)}
+                          onClick={() => openDetailModal(sub)}
                           className="rounded-lg overflow-hidden border border-lightgray hover:opacity-85 transition-opacity block"
                           title="Klik untuk perbesar"
                         >
@@ -370,7 +405,9 @@ export default function VerifikasiPage() {
                     <td className="px-4 py-3.5 text-xs font-bold text-sage whitespace-nowrap">
                       {sub.status === "approved"
                         ? `+${sub.points_earned || 10} Poin`
-                        : "+10 Poin"}
+                        : sub.status === "rejected"
+                          ? "0 Poin"
+                          : "+10 Poin"}
                     </td>
 
                     {/* Aksi */}
@@ -379,21 +416,24 @@ export default function VerifikasiPage() {
                         {sub.status === "pending" && (
                           <div className="flex gap-1.5">
                             <button
-                              onClick={() => handleApprove(sub.id)}
-                              className="flex-1 flex items-center justify-center gap-1 bg-sage text-white rounded-lg px-2.5 py-1.5 text-xs font-bold hover:bg-sage-dark transition-colors whitespace-nowrap"
+                              onClick={() => handleApprove(sub.id, 10)}
+                              disabled={processingId === sub.id}
+                              className="flex-1 flex items-center justify-center gap-1 bg-sage text-white rounded-lg px-2.5 py-1.5 text-xs font-bold hover:bg-sage-dark transition-colors whitespace-nowrap disabled:opacity-50"
                             >
-                              <Check size={13} /> Setujui
+                              <Check size={13} />{" "}
+                              {processingId === sub.id ? "..." : "Setujui"}
                             </button>
                             <button
-                              onClick={() => handleReject(sub.id)}
-                              className="flex-1 flex items-center justify-center gap-1 bg-coral text-white rounded-lg px-2.5 py-1.5 text-xs font-bold hover:opacity-90 transition-opacity whitespace-nowrap"
+                              onClick={() => openRejectModal(sub)}
+                              disabled={processingId === sub.id}
+                              className="flex-1 flex items-center justify-center gap-1 bg-coral text-white rounded-lg px-2.5 py-1.5 text-xs font-bold hover:opacity-90 transition-opacity whitespace-nowrap disabled:opacity-50"
                             >
                               <X size={13} /> Tolak
                             </button>
                           </div>
                         )}
                         <button
-                          onClick={() => setDetail(sub)}
+                          onClick={() => openDetailModal(sub)}
                           className="flex items-center justify-center gap-1.5 bg-lightgray/50 text-darkgray rounded-lg px-2.5 py-1.5 text-xs font-bold hover:bg-lightgray transition-colors whitespace-nowrap"
                         >
                           <Eye size={13} /> Lihat Detail
@@ -520,22 +560,132 @@ export default function VerifikasiPage() {
             </div>
 
             {detail.status === "pending" && (
-              <div className="flex gap-2 mt-5">
-                <button
-                  onClick={() => handleApprove(detail.id)}
-                  className="flex-1 flex items-center justify-center gap-2 bg-sage text-white rounded-xl py-2.5 text-sm font-bold hover:bg-sage-dark"
-                >
-                  <Check size={16} /> Setujui
-                </button>
-                <button
-                  onClick={() => handleReject(detail.id)}
-                  className="flex-1 flex items-center justify-center gap-2 bg-coral text-white rounded-xl py-2.5 text-sm font-bold hover:opacity-90"
-                >
-                  <X size={16} /> Tolak
-                </button>
+              <div className="mt-5 pt-4 border-t border-lightgray space-y-3">
+                <div>
+                  <label className="block text-xs font-bold text-darkgray mb-1.5">
+                    Poin yang Diberikan (1 - 500)
+                  </label>
+                  <div className="flex items-center gap-2">
+                    {[10, 15, 20, 30].map((preset) => (
+                      <button
+                        key={preset}
+                        type="button"
+                        onClick={() => setAwardPoints(preset)}
+                        className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors ${
+                          awardPoints === preset
+                            ? "bg-sage text-white"
+                            : "bg-offwhite text-darkgray hover:bg-lightgray/60"
+                        }`}
+                      >
+                        +{preset}
+                      </button>
+                    ))}
+                    <input
+                      type="number"
+                      min={1}
+                      max={500}
+                      value={awardPoints}
+                      onChange={(e) =>
+                        setAwardPoints(
+                          Math.max(1, Math.min(500, parseInt(e.target.value) || 1)),
+                        )
+                      }
+                      className="w-20 px-3 py-1.5 rounded-lg border border-lightgray text-xs font-bold text-darkgray focus:border-sage outline-none"
+                    />
+                  </div>
+                </div>
+
+                <div className="flex gap-2">
+                  <button
+                    onClick={() => handleApprove(detail.id, awardPoints)}
+                    disabled={processingId === detail.id}
+                    className="flex-1 flex items-center justify-center gap-2 bg-sage text-white rounded-xl py-2.5 text-sm font-bold hover:bg-sage-dark disabled:opacity-50"
+                  >
+                    <Check size={16} />{" "}
+                    {processingId === detail.id
+                      ? "Memproses..."
+                      : `Setujui (+${awardPoints})`}
+                  </button>
+                  <button
+                    onClick={() => openRejectModal(detail)}
+                    disabled={processingId === detail.id}
+                    className="flex-1 flex items-center justify-center gap-2 bg-coral text-white rounded-xl py-2.5 text-sm font-bold hover:opacity-90 disabled:opacity-50"
+                  >
+                    <X size={16} /> Tolak
+                  </button>
+                </div>
               </div>
             )}
           </div>
+        </div>
+      )}
+
+      {/* Modal Alasan Penolakan */}
+      {rejectTarget && (
+        <div
+          className="fixed inset-0 z-[60] bg-black/50 backdrop-blur-sm flex items-center justify-center p-4"
+          onClick={() => setRejectTarget(null)}
+        >
+          <form
+            onSubmit={handleRejectConfirm}
+            onClick={(e) => e.stopPropagation()}
+            className="bg-white rounded-2xl p-6 w-full max-w-md shadow-2xl space-y-4"
+          >
+            <div className="flex items-center justify-between">
+              <h3 className="text-lg font-bold text-darkgray [font-family:var(--font-bricolage)]">
+                Tolak Setoran
+              </h3>
+              <button
+                type="button"
+                onClick={() => setRejectTarget(null)}
+                className="p-1.5 rounded-lg hover:bg-lightgray/50 text-darkgray"
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            <p className="text-xs text-darkgray-medium">
+              Setoran dari{" "}
+              <span className="font-bold text-darkgray">
+                {rejectTarget.users?.full_name || "Mahasiswa"}
+              </span>{" "}
+              akan ditandai ditolak. Anda bisa menambahkan alasan agar mahasiswa
+              mengetahuinya.
+            </p>
+
+            <div>
+              <label className="block text-xs font-medium text-darkgray mb-1.5">
+                Alasan Penolakan (Opsional)
+              </label>
+              <textarea
+                rows={3}
+                value={rejectReason}
+                onChange={(e) => setRejectReason(e.target.value)}
+                maxLength={200}
+                placeholder="Contoh: Foto buram atau sampah tidak sesuai kategori."
+                className="w-full px-3.5 py-2.5 rounded-xl border border-lightgray text-sm focus:border-coral focus:ring-2 focus:ring-coral/20 outline-none resize-none"
+              />
+            </div>
+
+            <div className="flex gap-2">
+              <button
+                type="button"
+                onClick={() => setRejectTarget(null)}
+                className="btn-secondary flex-1 text-sm"
+              >
+                Batal
+              </button>
+              <button
+                type="submit"
+                disabled={processingId === rejectTarget.id}
+                className="flex-1 py-2.5 px-4 rounded-xl bg-coral text-white text-sm font-bold hover:opacity-90 disabled:opacity-50"
+              >
+                {processingId === rejectTarget.id
+                  ? "Memproses..."
+                  : "Konfirmasi Tolak"}
+              </button>
+            </div>
+          </form>
         </div>
       )}
     </div>

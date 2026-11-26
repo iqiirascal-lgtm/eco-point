@@ -144,7 +144,10 @@ export default function AdminDashboard() {
           {/* Stat Cards */}
           <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3 md:gap-5">
             {/* Total Mahasiswa */}
-            <div className="bg-white rounded-2xl p-4 md:p-6 shadow-sm flex items-center gap-3 md:block">
+            <Link
+              href="/admin/mahasiswa"
+              className="bg-white rounded-2xl p-4 md:p-6 shadow-sm flex items-center gap-3 md:block hover:shadow-md transition-shadow"
+            >
               <div className="w-9 h-9 md:w-11 md:h-11 bg-[#e5f2e9] rounded-xl flex items-center justify-center shrink-0 md:mb-4">
                 <Users className="text-sage" size={20} />
               </div>
@@ -156,10 +159,10 @@ export default function AdminDashboard() {
                   {totalStudents}
                 </p>
                 <p className="text-[10px] md:text-[11px] text-sage font-bold md:mt-2">
-                  +{newThisWeek} minggu ini
+                  +{newThisWeek} minggu ini · Kelola →
                 </p>
               </div>
-            </div>
+            </Link>
 
             {/* Menunggu Verifikasi */}
             <div className="bg-white rounded-2xl p-4 md:p-6 shadow-sm flex items-center gap-3 md:block relative">

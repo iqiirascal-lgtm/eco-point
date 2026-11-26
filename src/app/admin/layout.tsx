@@ -12,6 +12,7 @@ import {
   Target,
   LogOut,
   User,
+  Users,
 } from "lucide-react";
 import MobileNav from "@/components/MobileNav";
 import BrandLogo from "@/components/BrandLogo";
@@ -56,6 +57,7 @@ export default function AdminLayout({
     { href: "/admin/merchandise", label: "Merchandise", icon: Gift },
     { href: "/admin/klaim", label: "Riwayat Klaim", icon: ClipboardList },
     { href: "/admin/challenges", label: "Kelola Misi", icon: Target },
+    { href: "/admin/mahasiswa", label: "Mahasiswa", icon: Users },
   ];
 
   const mobileMenu = [

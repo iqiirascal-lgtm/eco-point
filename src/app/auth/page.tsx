@@ -1,8 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { Suspense, useState } from "react";
 import { createClient } from "@/lib/supabase";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import {
   Mail,
   Lock,
@@ -12,6 +12,8 @@ import {
   NotebookPen,
   Coins,
   Leaf,
+  Eye,
+  EyeOff,
 } from "lucide-react";
 import { Bricolage_Grotesque, Poppins, Outfit } from "next/font/google";
 import BrandLogo from "@/components/BrandLogo";
@@ -108,14 +110,26 @@ function BottleIllustration() {
   );
 }
 
-export default function AuthPage() {
-  const [isLogin, setIsLogin] = useState(true);
+function AuthCard() {
+  const searchParams = useSearchParams();
+  const initialMode: "login" | "register" | "forgot" | "reset" =
+    searchParams.get("register") === "true"
+      ? "register"
+      : searchParams.get("reset") === "true"
+        ? "reset"
+        : "login";
+
+  const [mode, setMode] = useState<"login" | "register" | "forgot" | "reset">(
+    initialMode,
+  );
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [nim, setNim] = useState("");
   const [phone, setPhone] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
   const supabase = createClient();
@@ -124,9 +138,10 @@ export default function AuthPage() {
   const handleEmailAuth = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
+    setNotice(null);
     setLoading(true);
     try {
-      if (isLogin) {
+      if (mode === "login") {
         const { data, error } = await supabase.auth.signInWithPassword({
           email,
           password,
@@ -140,7 +155,7 @@ export default function AuthPage() {
           .single();
 
         router.push(profile?.role === "admin" ? "/admin" : "/dashboard");
-      } else {
+      } else if (mode === "register") {
         const { data, error } = await supabase.auth.signUp({
           email,
           password,
@@ -167,14 +182,28 @@ export default function AuthPage() {
           if (insertError && !insertError.message.includes("duplicate")) {
             console.error("Insert profile error:", insertError);
           }
-          alert(
+          setNotice(
             "Registrasi berhasil! Silakan login dengan email dan password Anda.",
           );
-          setIsLogin(true);
+          setMode("login");
         }
+      } else if (mode === "forgot") {
+        const { error } = await supabase.auth.resetPasswordForEmail(email, {
+          redirectTo: `${window.location.origin}/auth?reset=true`,
+        });
+        if (error) throw error;
+        setNotice(
+          "Link reset password sudah dikirim ke email Anda. Silakan cek kotak masuk atau folder spam.",
+        );
+      } else if (mode === "reset") {
+        const { error } = await supabase.auth.updateUser({ password });
+        if (error) throw error;
+        setNotice("Password berhasil diperbarui! Silakan masuk dengan password baru.");
+        setPassword("");
+        setMode("login");
       }
-    } catch (err: any) {
-      setError(err.message || "Terjadi kesalahan");
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : "Terjadi kesalahan");
     } finally {
       setLoading(false);
     }
@@ -190,43 +219,7 @@ export default function AuthPage() {
   };
 
   return (
-    <div
-      className={`min-h-screen relative overflow-hidden bg-gradient-to-br from-[#f5faf4] via-[#e7f3e8] to-[#cbe2cf] [font-family:var(--font-poppins)] ${poppins.variable} ${bricolage.variable} ${geom.variable} flex items-center justify-center py-10 px-4`}
-    >
-      {/* Garis kontur */}
-      <div
-        className="pointer-events-none absolute -top-28 -left-28 w-[520px] h-[520px] opacity-40"
-        style={{
-          background:
-            "repeating-radial-gradient(circle at center, transparent 0 34px, rgba(101,143,90,0.16) 34px 36px)",
-        }}
-      />
-      <div
-        className="pointer-events-none absolute -bottom-32 -right-32 w-[600px] h-[600px] opacity-40"
-        style={{
-          background:
-            "repeating-radial-gradient(circle at center, transparent 0 38px, rgba(101,143,90,0.14) 38px 40px)",
-        }}
-      />
-
-      {/* Ilustrasi Kiri + Chip */}
-      <div className="hidden lg:block absolute left-4 xl:left-10 top-1/2 -translate-y-1/2 w-48 h-48 xl:w-72 xl:h-72">
-        <PaperIllustration />
-        <div className="absolute -top-3 -left-2 bg-white rounded-full shadow-md px-3 py-1.5 flex items-center gap-1.5 text-xs font-bold text-darkgray">
-          <Coins size={14} className="text-amber" /> +100 Poin!
-        </div>
-      </div>
-
-      {/* Ilustrasi Kanan + Chip */}
-      <div className="hidden lg:block absolute right-4 xl:right-10 top-1/2 -translate-y-1/2 w-48 h-48 xl:w-72 xl:h-72">
-        <BottleIllustration />
-        <div className="absolute -bottom-3 -right-2 bg-white rounded-full shadow-md px-3 py-1.5 flex items-center gap-1.5 text-xs font-bold text-darkgray">
-          <Leaf size={14} className="text-sage" /> Eco Friendly
-        </div>
-      </div>
-
-      {/* Card Auth */}
-      <div className="relative bg-white rounded-2xl shadow-xl w-full max-w-md p-8">
+    <div className="relative bg-white rounded-2xl shadow-xl w-full max-w-md p-8">
         {/* Logo */}
         <div className="flex justify-center mb-4">
           <BrandLogo size="lg" />
@@ -236,54 +229,69 @@ export default function AuthPage() {
           ECO POINT UPJ
         </h1>
         <p className="text-xs text-darkgray-medium text-center mt-1 mb-6">
-          {isLogin ? "Masuk ke akun Anda" : "Buat akun baru"}
+          {mode === "login"
+            ? "Masuk ke akun Anda"
+            : mode === "register"
+              ? "Buat akun baru"
+              : mode === "forgot"
+                ? "Reset password akun"
+                : "Buat password baru"}
         </p>
 
-        {/* Error Banner */}
+        {/* Notice & Error Banner */}
+        {notice && (
+          <div className="bg-sage/10 border border-sage/30 text-sage-dark text-sm px-4 py-3 rounded-xl mb-4">
+            {notice}
+          </div>
+        )}
         {error && (
           <div className="bg-coral/10 border border-coral text-coral text-sm px-4 py-3 rounded-xl mb-4">
             {error}
           </div>
         )}
 
-        {/* Google Button */}
-        <button
-          onClick={handleGoogle}
-          className="w-full border border-lightgray rounded-xl py-2.5 flex items-center justify-center gap-2 bg-white hover:bg-offwhite transition-colors text-sm font-medium text-darkgray"
-        >
-          <svg className="w-5 h-5" viewBox="0 0 24 24">
-            <path
-              fill="#4285F4"
-              d="M23.49 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58v3h3.86c2.26-2.09 3.56-5.17 3.56-8.82z"
-            />
-            <path
-              fill="#34A853"
-              d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.86-3c-1.08.72-2.45 1.16-4.07 1.16-3.13 0-5.78-2.11-6.73-4.96H1.29v3.09C3.26 21.3 7.31 24 12 24z"
-            />
-            <path
-              fill="#FBBC05"
-              d="M5.27 14.29c-.25-.72-.38-1.49-.38-2.29s.14-1.57.38-2.29V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.98-3.09z"
-            />
-            <path
-              fill="#EA4335"
-              d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.98 3.09C6.22 6.86 8.87 4.75 12 4.75z"
-            />
-          </svg>
-          Lanjutkan dengan Google
-        </button>
+        {(mode === "login" || mode === "register") && (
+          <>
+            {/* Google Button */}
+            <button
+              onClick={handleGoogle}
+              className="w-full border border-lightgray rounded-xl py-2.5 flex items-center justify-center gap-2 bg-white hover:bg-offwhite transition-colors text-sm font-medium text-darkgray"
+            >
+              <svg className="w-5 h-5" viewBox="0 0 24 24">
+                <path
+                  fill="#4285F4"
+                  d="M23.49 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58v3h3.86c2.26-2.09 3.56-5.17 3.56-8.82z"
+                />
+                <path
+                  fill="#34A853"
+                  d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.86-3c-1.08.72-2.45 1.16-4.07 1.16-3.13 0-5.78-2.11-6.73-4.96H1.29v3.09C3.26 21.3 7.31 24 12 24z"
+                />
+                <path
+                  fill="#FBBC05"
+                  d="M5.27 14.29c-.25-.72-.38-1.49-.38-2.29s.14-1.57.38-2.29V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.98-3.09z"
+                />
+                <path
+                  fill="#EA4335"
+                  d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.98 3.09C6.22 6.86 8.87 4.75 12 4.75z"
+                />
+              </svg>
+              Lanjutkan dengan Google
+            </button>
 
-        {/* Divider */}
-        <div className="flex items-center gap-3 my-5">
-          <div className="flex-1 h-px bg-lightgray"></div>
-          <span className="text-[11px] text-darkgray-medium">
-            atau dengan email
-          </span>
-          <div className="flex-1 h-px bg-lightgray"></div>
-        </div>
+            {/* Divider */}
+            <div className="flex items-center gap-3 my-5">
+              <div className="flex-1 h-px bg-lightgray"></div>
+              <span className="text-[11px] text-darkgray-medium">
+                atau dengan email
+              </span>
+              <div className="flex-1 h-px bg-lightgray"></div>
+            </div>
+          </>
+        )}
 
         {/* Form */}
         <form onSubmit={handleEmailAuth} className="space-y-4">
-          {!isLogin && (
+          {mode === "register" && (
             <>
               <div>
                 <label className="block text-xs font-medium text-darkgray mb-1.5">
@@ -307,27 +315,29 @@ export default function AuthPage() {
             </>
           )}
 
-          <div>
-            <label className="block text-xs font-medium text-darkgray mb-1.5">
-              Email
-            </label>
-            <div className="relative">
-              <Mail
-                size={16}
-                className="absolute left-3 top-1/2 -translate-y-1/2 text-darkgray-medium"
-              />
-              <input
-                type="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                required
-                className="w-full pl-9 pr-4 py-2.5 rounded-xl border border-lightgray text-sm focus:border-sage focus:ring-2 focus:ring-sage/20 outline-none"
-                placeholder="user@gmail.com"
-              />
+          {mode !== "reset" && (
+            <div>
+              <label className="block text-xs font-medium text-darkgray mb-1.5">
+                Email
+              </label>
+              <div className="relative">
+                <Mail
+                  size={16}
+                  className="absolute left-3 top-1/2 -translate-y-1/2 text-darkgray-medium"
+                />
+                <input
+                  type="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  required
+                  className="w-full pl-9 pr-4 py-2.5 rounded-xl border border-lightgray text-sm focus:border-sage focus:ring-2 focus:ring-sage/20 outline-none"
+                  placeholder="user@gmail.com"
+                />
+              </div>
             </div>
-          </div>
+          )}
 
-          {!isLogin && (
+          {mode === "register" && (
             <>
               <div>
                 <label className="block text-xs font-medium text-darkgray mb-1.5">
@@ -368,25 +378,53 @@ export default function AuthPage() {
             </>
           )}
 
-          <div>
-            <label className="block text-xs font-medium text-darkgray mb-1.5">
-              Password
-            </label>
-            <div className="relative">
-              <Lock
-                size={16}
-                className="absolute left-3 top-1/2 -translate-y-1/2 text-darkgray-medium"
-              />
-              <input
-                type="password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                required
-                className="w-full pl-9 pr-4 py-2.5 rounded-xl border border-lightgray text-sm focus:border-sage focus:ring-2 focus:ring-sage/20 outline-none"
-                placeholder="••••••••"
-              />
+          {mode !== "forgot" && (
+            <div>
+              <div className="flex items-center justify-between mb-1.5">
+                <label className="block text-xs font-medium text-darkgray">
+                  {mode === "reset" ? "Password Baru" : "Password"}
+                </label>
+                {mode === "login" && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMode("forgot");
+                      setError(null);
+                      setNotice(null);
+                    }}
+                    className="text-[11px] font-semibold text-sage hover:underline"
+                  >
+                    Lupa password?
+                  </button>
+                )}
+              </div>
+              <div className="relative">
+                <Lock
+                  size={16}
+                  className="absolute left-3 top-1/2 -translate-y-1/2 text-darkgray-medium"
+                />
+                <input
+                  type={showPassword ? "text" : "password"}
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  required
+                  minLength={6}
+                  className="w-full pl-9 pr-10 py-2.5 rounded-xl border border-lightgray text-sm focus:border-sage focus:ring-2 focus:ring-sage/20 outline-none"
+                  placeholder="••••••••"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((v) => !v)}
+                  aria-label={
+                    showPassword ? "Sembunyikan password" : "Lihat password"
+                  }
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-darkgray-medium hover:text-darkgray"
+                >
+                  {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                </button>
+              </div>
             </div>
-          </div>
+          )}
 
           <button
             type="submit"
@@ -397,7 +435,14 @@ export default function AuthPage() {
               <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
             ) : (
               <>
-                {isLogin ? "Masuk" : "Daftar"} <ArrowRight size={16} />
+                {mode === "login"
+                  ? "Masuk"
+                  : mode === "register"
+                    ? "Daftar"
+                    : mode === "forgot"
+                      ? "Kirim Link Reset"
+                      : "Simpan Password Baru"}{" "}
+                <ArrowRight size={16} />
               </>
             )}
           </button>
@@ -405,18 +450,73 @@ export default function AuthPage() {
 
         {/* Toggle */}
         <p className="text-xs text-darkgray-medium text-center mt-5">
-          {isLogin ? "Belum punya akun?" : "Sudah punya akun?"}{" "}
+          {mode === "login"
+            ? "Belum punya akun?"
+            : mode === "register"
+              ? "Sudah punya akun?"
+              : "Ingat password Anda?"}{" "}
           <button
+            type="button"
             onClick={() => {
-              setIsLogin(!isLogin);
+              setMode(mode === "login" ? "register" : "login");
               setError(null);
+              setNotice(null);
             }}
             className="text-sage font-bold hover:underline"
           >
-            {isLogin ? "Daftar" : "Masuk"}
+            {mode === "login" ? "Daftar" : "Masuk"}
           </button>
         </p>
       </div>
+  );
+}
+
+export default function AuthPage() {
+  return (
+    <div
+      className={`min-h-screen relative overflow-hidden bg-gradient-to-br from-[#f5faf4] via-[#e7f3e8] to-[#cbe2cf] [font-family:var(--font-poppins)] ${poppins.variable} ${bricolage.variable} ${geom.variable} flex items-center justify-center py-10 px-4`}
+    >
+      {/* Garis kontur */}
+      <div
+        className="pointer-events-none absolute -top-28 -left-28 w-[520px] h-[520px] opacity-40"
+        style={{
+          background:
+            "repeating-radial-gradient(circle at center, transparent 0 34px, rgba(101,143,90,0.16) 34px 36px)",
+        }}
+      />
+      <div
+        className="pointer-events-none absolute -bottom-32 -right-32 w-[600px] h-[600px] opacity-40"
+        style={{
+          background:
+            "repeating-radial-gradient(circle at center, transparent 0 38px, rgba(101,143,90,0.14) 38px 40px)",
+        }}
+      />
+
+      {/* Ilustrasi Kiri + Chip */}
+      <div className="hidden lg:block absolute left-4 xl:left-10 top-1/2 -translate-y-1/2 w-48 h-48 xl:w-72 xl:h-72">
+        <PaperIllustration />
+        <div className="absolute -top-3 -left-2 bg-white rounded-full shadow-md px-3 py-1.5 flex items-center gap-1.5 text-xs font-bold text-darkgray">
+          <Coins size={14} className="text-amber" /> +100 Poin!
+        </div>
+      </div>
+
+      {/* Ilustrasi Kanan + Chip */}
+      <div className="hidden lg:block absolute right-4 xl:right-10 top-1/2 -translate-y-1/2 w-48 h-48 xl:w-72 xl:h-72">
+        <BottleIllustration />
+        <div className="absolute -bottom-3 -right-2 bg-white rounded-full shadow-md px-3 py-1.5 flex items-center gap-1.5 text-xs font-bold text-darkgray">
+          <Leaf size={14} className="text-sage" /> Eco Friendly
+        </div>
+      </div>
+
+      <Suspense
+        fallback={
+          <div className="relative bg-white rounded-2xl shadow-xl w-full max-w-md p-8 text-center">
+            <div className="w-8 h-8 border-4 border-sage border-t-transparent rounded-full animate-spin mx-auto" />
+          </div>
+        }
+      >
+        <AuthCard />
+      </Suspense>
     </div>
   );
 }

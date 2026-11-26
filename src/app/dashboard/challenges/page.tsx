@@ -13,7 +13,6 @@ import {
 import {
   getActiveChallenges,
   getUserChallenges,
-  claimChallengeReward,
   Challenge,
   UserChallenge,
 } from "@/lib/challenges";
@@ -56,21 +55,40 @@ export default function ChallengesPage() {
     userChallenges.find((uc) => uc.challenge_id === challengeId);
 
   const handleClaim = async (challengeId: string) => {
-    if (!userId) return;
+    if (!userId || claiming) return;
     setClaiming(challengeId);
     setMessage(null);
 
-    const result = await claimChallengeReward(userId, challengeId);
-    if (result.success) {
-      setMessage({
-        type: "success",
-        text: `Misi selesai! ${result.message}`,
+    try {
+      const res = await fetch("/api/challenges/claim", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ challengeId }),
       });
-      await fetchData();
-    } else {
-      setMessage({ type: "error", text: result.message });
+      const result = (await res.json()) as {
+        message?: string;
+        error?: string;
+      };
+      if (res.ok) {
+        setMessage({
+          type: "success",
+          text: `Misi selesai! ${result.message || "Poin berhasil diklaim."}`,
+        });
+        await fetchData();
+      } else {
+        setMessage({
+          type: "error",
+          text: result.error || "Gagal mengklaim reward misi.",
+        });
+      }
+    } catch {
+      setMessage({
+        type: "error",
+        text: "Terjadi kesalahan jaringan saat klaim reward.",
+      });
+    } finally {
+      setClaiming(null);
     }
-    setClaiming(null);
   };
 
   const typeIcon = (type: string) => {

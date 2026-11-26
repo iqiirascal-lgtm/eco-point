@@ -15,6 +15,55 @@ import { useRouter } from "next/navigation";
 
 // ⚠️ Sesuaikan dengan nama bucket di Supabase Storage Anda (cek menu Storage)
 const BUCKET = "waste-photos";
+const MAX_RAW_SIZE = 20 * 1024 * 1024;
+const MAX_UPLOAD_SIZE = 5 * 1024 * 1024;
+const MAX_DIMENSION = 1280;
+
+function formatBytes(bytes: number) {
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}
+
+async function compressImageFile(source: File): Promise<File> {
+  if (source.size <= 350 * 1024) return source;
+
+  const objectUrl = URL.createObjectURL(source);
+  try {
+    const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+      const el = new Image();
+      el.onload = () => resolve(el);
+      el.onerror = () => reject(new Error("Gagal membaca gambar"));
+      el.src = objectUrl;
+    });
+
+    let { width, height } = img;
+    if (width > MAX_DIMENSION || height > MAX_DIMENSION) {
+      const ratio = Math.min(MAX_DIMENSION / width, MAX_DIMENSION / height);
+      width = Math.round(width * ratio);
+      height = Math.round(height * ratio);
+    }
+
+    const canvas = document.createElement("canvas");
+    canvas.width = width;
+    canvas.height = height;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return source;
+
+    ctx.drawImage(img, 0, 0, width, height);
+    const blob = await new Promise<Blob | null>((resolve) =>
+      canvas.toBlob(resolve, "image/jpeg", 0.82),
+    );
+    if (!blob || blob.size >= source.size) return source;
+
+    const baseName = source.name.replace(/\.[^.]+$/, "") || "setoran";
+    return new File([blob], `${baseName}.jpg`, { type: "image/jpeg" });
+  } catch {
+    return source;
+  } finally {
+    URL.revokeObjectURL(objectUrl);
+  }
+}
 
 export default function UploadPage() {
   const [category, setCategory] = useState<"plastic" | "paper">("plastic");
@@ -31,6 +80,8 @@ export default function UploadPage() {
     "environment",
   );
   const [cameraStarting, setCameraStarting] = useState(false);
+  const [compressing, setCompressing] = useState(false);
+  const [sizeInfo, setSizeInfo] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const cameraInputRef = useRef<HTMLInputElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -139,7 +190,7 @@ export default function UploadPage() {
     startCamera(next);
   };
 
-  const handleFile = (f: File) => {
+  const handleFile = async (f: File) => {
     setMessage(null);
     if (!f.type.startsWith("image/")) {
       setMessage({
@@ -148,17 +199,37 @@ export default function UploadPage() {
       });
       return;
     }
-    if (f.size > 5 * 1024 * 1024) {
-      setMessage({ type: "error", text: "Ukuran file maksimal 5MB." });
+    if (f.size > MAX_RAW_SIZE) {
+      setMessage({ type: "error", text: "Ukuran file awal maksimal 20MB." });
       return;
     }
-    setFile(f);
-    setPreview(URL.createObjectURL(f));
+
+    setCompressing(true);
+    try {
+      const optimized = await compressImageFile(f);
+      if (optimized.size > MAX_UPLOAD_SIZE) {
+        setMessage({
+          type: "error",
+          text: "Ukuran file masih melebihi 5MB setelah kompresi.",
+        });
+        return;
+      }
+      setFile(optimized);
+      setPreview(URL.createObjectURL(optimized));
+      setSizeInfo(
+        optimized.size < f.size
+          ? `${formatBytes(f.size)} → ${formatBytes(optimized.size)}`
+          : formatBytes(optimized.size),
+      );
+    } finally {
+      setCompressing(false);
+    }
   };
 
   const resetFile = () => {
     setFile(null);
     setPreview(null);
+    setSizeInfo(null);
     if (inputRef.current) inputRef.current.value = "";
   };
 
@@ -367,6 +438,11 @@ export default function UploadPage() {
               alt="Preview foto sampah"
               className="w-full h-64 object-cover"
             />
+            {sizeInfo && (
+              <span className="absolute bottom-2 left-2 bg-black/65 text-white rounded-full px-2.5 py-1 text-[11px] font-semibold">
+                {sizeInfo}
+              </span>
+            )}
             <button
               type="button"
               onClick={resetFile}
@@ -390,10 +466,12 @@ export default function UploadPage() {
             </div>
             <div className="text-center">
               <p className="text-sm font-bold text-darkgray">
-                Ambil foto langsung atau pilih dari galeri
+                {compressing
+                  ? "Mengoptimalkan ukuran foto..."
+                  : "Ambil foto langsung atau pilih dari galeri"}
               </p>
               <p className="text-xs text-darkgray-medium mt-0.5">
-                PNG, JPG maksimal 5MB
+                PNG/JPG otomatis dikompres agar cepat terunggah
               </p>
             </div>
             <div className="grid grid-cols-2 gap-2.5 w-full max-w-sm pt-1">

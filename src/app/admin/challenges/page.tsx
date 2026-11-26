@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase";
 import { Target, Plus, Trash2, Power } from "lucide-react";
+import { useFeedback } from "@/components/FeedbackProvider";
 
 interface Challenge {
   id: string;
@@ -18,6 +19,8 @@ interface Challenge {
 export default function AdminChallengesPage() {
   const [challenges, setChallenges] = useState<Challenge[]>([]);
   const [loading, setLoading] = useState(true);
+  const [submitting, setSubmitting] = useState(false);
+  const [busyId, setBusyId] = useState<string | null>(null);
   const [showForm, setShowForm] = useState(false);
   const [formData, setFormData] = useState({
     title: "",
@@ -29,6 +32,7 @@ export default function AdminChallengesPage() {
   });
 
   const supabase = createClient();
+  const { toast, confirm } = useFeedback();
 
   const fetchChallenges = async () => {
     const { data } = await supabase
@@ -45,35 +49,65 @@ export default function AdminChallengesPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    const { error } = await supabase.from("challenges").insert([formData]);
-    if (error) {
-      alert("Gagal membuat misi: " + error.message);
-    } else {
-      setShowForm(false);
-      setFormData({
-        title: "",
-        description: "",
-        challenge_type: "weekly",
-        target_type: "submissions",
-        target_value: 3,
-        reward_points: 20,
-      });
-      fetchChallenges();
+    if (submitting) return;
+    setSubmitting(true);
+    try {
+      const { error } = await supabase.from("challenges").insert([formData]);
+      if (error) {
+        toast("Gagal membuat misi: " + error.message, "error");
+      } else {
+        toast("Misi baru berhasil dibuat.", "success");
+        setShowForm(false);
+        setFormData({
+          title: "",
+          description: "",
+          challenge_type: "weekly",
+          target_type: "submissions",
+          target_value: 3,
+          reward_points: 20,
+        });
+        await fetchChallenges();
+      }
+    } finally {
+      setSubmitting(false);
     }
   };
 
   const toggleActive = async (id: string, current: boolean) => {
-    await supabase
-      .from("challenges")
-      .update({ is_active: !current })
-      .eq("id", id);
-    fetchChallenges();
+    if (busyId) return;
+    setBusyId(id);
+    try {
+      await supabase
+        .from("challenges")
+        .update({ is_active: !current })
+        .eq("id", id);
+      toast(
+        current ? "Misi dinonaktifkan." : "Misi diaktifkan kembali.",
+        "info",
+      );
+      await fetchChallenges();
+    } finally {
+      setBusyId(null);
+    }
   };
 
   const handleDelete = async (id: string) => {
-    if (!confirm("Hapus misi ini?")) return;
-    await supabase.from("challenges").delete().eq("id", id);
-    fetchChallenges();
+    if (busyId) return;
+    const ok = await confirm({
+      title: "Hapus Misi",
+      message: "Yakin ingin menghapus misi ini?",
+      confirmLabel: "Ya, Hapus",
+      danger: true,
+    });
+    if (!ok) return;
+    setBusyId(id);
+    try {
+      await supabase.from("challenges").delete().eq("id", id);
+      toast("Misi berhasil dihapus.", "info");
+      await fetchChallenges();
+    } finally {
+      setBusyId(null);
+    }
   };
 
   return (
@@ -208,8 +242,12 @@ export default function AdminChallengesPage() {
             </div>
 
             <div className="flex gap-2">
-              <button type="submit" className="btn-primary text-sm">
-                Simpan Misi
+              <button
+                type="submit"
+                disabled={submitting}
+                className="btn-primary text-sm disabled:opacity-50"
+              >
+                {submitting ? "Menyimpan..." : "Simpan Misi"}
               </button>
               <button
                 type="button"
@@ -254,7 +292,8 @@ export default function AdminChallengesPage() {
                 <div className="flex gap-1 shrink-0">
                   <button
                     onClick={() => toggleActive(ch.id, ch.is_active)}
-                    className={`p-2 rounded-lg transition-colors ${
+                    disabled={busyId === ch.id}
+                    className={`p-2 rounded-lg transition-colors disabled:opacity-40 ${
                       ch.is_active
                         ? "text-sage hover:bg-sage/10"
                         : "text-gray-400 hover:bg-gray-100"
@@ -265,7 +304,8 @@ export default function AdminChallengesPage() {
                   </button>
                   <button
                     onClick={() => handleDelete(ch.id)}
-                    className="p-2 rounded-lg text-coral hover:bg-coral/10 transition-colors"
+                    disabled={busyId === ch.id}
+                    className="p-2 rounded-lg text-coral hover:bg-coral/10 transition-colors disabled:opacity-40"
                     title="Hapus"
                   >
                     <Trash2 size={18} />

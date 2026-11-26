@@ -179,9 +179,8 @@ export default function NotificationBell({
           .from("point_transactions")
           .select("id, amount, type, description, created_at")
           .eq("user_id", user.id)
-          .in("type", ["challenge", "badge_bonus"])
           .order("created_at", { ascending: false })
-          .limit(5),
+          .limit(8),
       ]);
 
       for (const sub of subsRes.data || []) {
@@ -250,20 +249,49 @@ export default function NotificationBell({
       }
 
       for (const tx of bonusRes.data || []) {
-        collected.push({
-          id: `tx-${tx.id}`,
-          title:
-            tx.type === "badge_bonus" ? "Lencana Baru Diraih" : "Misi Selesai",
-          description:
-            tx.description ||
-            (tx.amount > 0
-              ? `Anda mendapatkan +${tx.amount} poin bonus.`
-              : "Pencapaian baru tercatat."),
-          createdAt: tx.created_at,
-          href:
-            tx.type === "challenge" ? "/dashboard/challenges" : "/dashboard",
-          kind: "info",
-        });
+        if (tx.type === "submission" && tx.amount === 0) {
+          collected.push({
+            id: `tx-${tx.id}`,
+            title: "Catatan Penolakan",
+            description:
+              tx.description || "Setoran Anda belum memenuhi syarat.",
+            createdAt: tx.created_at,
+            href: "/dashboard",
+            kind: "error",
+          });
+          continue;
+        }
+        if (tx.type === "admin_adjust") {
+          collected.push({
+            id: `tx-${tx.id}`,
+            title: "Penyesuaian Poin Admin",
+            description:
+              tx.description ||
+              `Saldo poin disesuaikan (${tx.amount >= 0 ? `+${tx.amount}` : tx.amount} Poin).`,
+            createdAt: tx.created_at,
+            href: "/dashboard",
+            kind: tx.amount >= 0 ? "info" : "warning",
+          });
+          continue;
+        }
+        if (tx.type === "challenge" || tx.type === "badge_bonus") {
+          collected.push({
+            id: `tx-${tx.id}`,
+            title:
+              tx.type === "badge_bonus"
+                ? "Lencana Baru Diraih"
+                : "Misi Selesai",
+            description:
+              tx.description ||
+              (tx.amount > 0
+                ? `Anda mendapatkan +${tx.amount} poin bonus.`
+                : "Pencapaian baru tercatat."),
+            createdAt: tx.created_at,
+            href:
+              tx.type === "challenge" ? "/dashboard/challenges" : "/dashboard",
+            kind: "info",
+          });
+        }
       }
     }
 
