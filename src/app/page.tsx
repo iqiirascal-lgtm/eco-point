@@ -2,6 +2,7 @@
 
 import { Leaf, Recycle, Gift, ArrowRight } from "lucide-react";
 import { Bricolage_Grotesque, Poppins, Outfit } from "next/font/google";
+import BrandLogo from "@/components/BrandLogo";
 
 const bricolage = Bricolage_Grotesque({
   subsets: ["latin"],
@@ -130,12 +131,8 @@ export default function Home() {
 
       {/* Navbar */}
       <nav className="relative glass-card mx-3 sm:mx-6 mt-4 px-4 sm:px-5 py-3 flex items-center justify-between gap-2">
-        <div className="flex items-center gap-2 sm:gap-3 min-w-0">
-          <img
-            src="/logo.png"
-            alt="ECO POINT Logo"
-            className="w-9 h-9 sm:w-11 sm:h-11 object-contain shrink-0"
-          />
+        <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
+          <BrandLogo size="md" />
           <div className="min-w-0">
             <h1 className="text-base sm:text-lg font-bold text-darkgray [font-family:var(--font-geom)] tracking-wide whitespace-nowrap">
               ECO POINT
@@ -258,12 +255,8 @@ export default function Home() {
       {/* Footer — penutup halaman */}
       <footer className="relative bg-white/50 backdrop-blur-sm border-t border-sage/20">
         <div className="max-w-6xl mx-auto px-6 py-8 flex flex-col sm:flex-row items-center justify-between gap-4">
-          <div className="flex items-center gap-2">
-            <img
-              src="/logo.png"
-              alt="Logo ECO POINT"
-              className="w-8 h-8 object-contain"
-            />
+          <div className="flex items-center gap-2.5">
+            <BrandLogo size="sm" />
             <div>
               <p className="text-sm font-bold text-darkgray [font-family:var(--font-geom)]">
                 ECO POINT

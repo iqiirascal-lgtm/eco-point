@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase";
-import { Trophy, Crown, Medal } from "lucide-react";
+import { Crown, Medal } from "lucide-react";
 import { getCurrentLevel } from "@/lib/levels";
 
 interface Student {
@@ -82,8 +82,8 @@ export default function LeaderboardPage() {
     <div className="space-y-5">
       {/* Header — ukuran aman 320px */}
       <div>
-        <h2 className="text-2xl sm:text-3xl font-extrabold text-darkgray [font-family:var(--font-bricolage)] flex items-center gap-2">
-          <Trophy className="text-amber shrink-0" size={26} /> Papan Peringkat
+        <h2 className="text-2xl sm:text-3xl font-extrabold text-darkgray [font-family:var(--font-bricolage)]">
+          Papan Peringkat
         </h2>
         <p className="text-sm text-darkgray-medium mt-1">
           Top 10 mahasiswa paling aktif di ECO POINT. Jadilah yang terbaik!
@@ -116,8 +116,8 @@ export default function LeaderboardPage() {
 
       {/* Podium 3 Besar — compact di mobile */}
       <div className="bg-white rounded-2xl p-4 sm:p-6 shadow-md shadow-sage/10">
-        <h3 className="text-base sm:text-lg font-bold text-darkgray text-center mb-4 sm:mb-6 flex items-center justify-center gap-2 [font-family:var(--font-bricolage)]">
-          <Trophy size={18} className="text-amber" /> 3 Besar
+        <h3 className="text-base sm:text-lg font-bold text-darkgray text-center mb-4 sm:mb-6 [font-family:var(--font-bricolage)]">
+          3 Besar
         </h3>
 
         <div className="grid grid-cols-3 gap-2 sm:gap-4 items-end">

@@ -1,23 +1,22 @@
 "use client";
 
-import { useState } from "react";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
-import { Menu, X, LogOut } from "lucide-react";
-import { createClient } from "@/lib/supabase";
+import { usePathname } from "next/navigation";
+import BrandLogo from "@/components/BrandLogo";
+import NotificationBell from "@/components/NotificationBell";
 
 export interface MobileNavItem {
   href: string;
   label: string;
   icon: React.ReactNode;
+  isPrimary?: boolean;
 }
 
 interface Props {
   items: MobileNavItem[];
   appName: string;
   panelLabel: string;
-  userName: string;
-  userMeta: string;
+  role: "student" | "admin";
   variant?: "light" | "dark";
 }
 
@@ -25,205 +24,114 @@ export default function MobileNav({
   items,
   appName,
   panelLabel,
-  userName,
-  userMeta,
+  role,
   variant = "light",
 }: Props) {
-  const [open, setOpen] = useState(false);
   const pathname = usePathname();
-  const router = useRouter();
-  const supabase = createClient();
   const dark = variant === "dark";
-
-  // Logout client-side Supabase: akhiri sesi lalu kembali ke /auth.
-  // Tidak pakai <form> sama sekali -> tidak ada submit -> dialog iOS hilang.
-  const handleLogout = async () => {
-    setOpen(false);
-    try {
-      await supabase.auth.signOut();
-    } catch {
-      // abaikan glitch jaringan; tetap keluar dari UI
-    }
-    router.push("/");
-  };
 
   return (
     <>
-      {/* ===== Mobile Top Bar ===== */}
+      {/* ===== Mobile Top Bar (Smartphone only) ===== */}
       <header
-        className={`md:hidden sticky top-0 z-40 w-full px-4 py-3 flex items-center justify-between border-b shadow-sm ${
+        className={`md:hidden sticky top-0 z-40 w-full px-4 py-2.5 flex items-center justify-between border-b shadow-sm ${
           dark
             ? "bg-[#122b1f] border-white/10"
             : "bg-white border-lightgray"
         }`}
       >
-        <div className="flex items-center gap-2">
-          {dark ? (
-            <div className="w-9 h-9 bg-white rounded-full flex items-center justify-center shrink-0">
-              <img
-                src="/logo.png"
-                alt={`${appName} Logo`}
-                className="w-6 h-6 object-contain"
-              />
-            </div>
-          ) : (
-            <img
-              src="/logo.png"
-              alt={`${appName} Logo`}
-              className="w-9 h-9 object-contain"
-            />
-          )}
-          <div>
+        <div className="flex items-center gap-2.5 min-w-0">
+          <BrandLogo size="sm" variant={variant} />
+          <div className="min-w-0">
             <h1
-              className={`text-sm font-bold ${dark ? "text-white" : "text-darkgray"}`}
+              className={`text-sm font-bold [font-family:var(--font-geom)] tracking-wide truncate ${
+                dark ? "text-white" : "text-darkgray"
+              }`}
             >
               {appName}
             </h1>
             <p
-              className={`text-[10px] ${dark ? "text-white/60" : "text-darkgray-medium"}`}
+              className={`text-[10px] leading-tight truncate ${
+                dark ? "text-white/60" : "text-darkgray-medium"
+              }`}
             >
               {panelLabel}
             </p>
           </div>
         </div>
-        <button
-          type="button"
-          onClick={() => setOpen(true)}
-          className={`p-2 rounded-xl transition-colors ${
-            dark
-              ? "text-white hover:bg-white/10"
-              : "text-darkgray hover:bg-sage/10"
-          }`}
-          aria-label="Buka menu"
-        >
-          <Menu size={24} />
-        </button>
+
+        <NotificationBell role={role} variant={variant} />
       </header>
 
-      {/* ===== Overlay Gelap ===== */}
-      {open && (
-        <div
-          className="md:hidden fixed inset-0 z-50 bg-black/40"
-          onClick={() => setOpen(false)}
-        />
-      )}
-
-      {/* ===== Drawer Sidebar ===== */}
-      <aside
-        className={`md:hidden fixed top-0 left-0 bottom-0 z-[60] w-72 max-w-[85vw] shadow-2xl p-6 flex flex-col transition-transform duration-300 ${
-          open ? "translate-x-0" : "-translate-x-full"
-        } ${dark ? "bg-[#122b1f]" : "bg-white"}`}
+      {/* ===== Mobile Bottom Navigation Bar (Smartphone only) ===== */}
+      <nav
+        aria-label="Navigasi bawah"
+        className={`md:hidden fixed bottom-0 left-0 right-0 z-40 border-t px-1 pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))] ${
+          dark
+            ? "bg-[#122b1f] border-white/10 shadow-[0_-4px_20px_rgba(0,0,0,0.2)]"
+            : "bg-white border-lightgray shadow-[0_-4px_20px_rgba(0,0,0,0.06)]"
+        }`}
       >
-        {/* Header Drawer */}
-        <div className="flex items-center justify-between mb-8">
-          <div className="flex items-center gap-2">
-            {dark ? (
-              <div className="w-10 h-10 bg-white rounded-full flex items-center justify-center shrink-0">
-                <img
-                  src="/logo.png"
-                  alt={`${appName} Logo`}
-                  className="w-7 h-7 object-contain"
-                />
-              </div>
-            ) : (
-              <img
-                src="/logo.png"
-                alt={`${appName} Logo`}
-                className="w-10 h-10 object-contain"
-              />
-            )}
-            <div>
-              <h1
-                className={`text-lg font-bold ${dark ? "text-white" : "text-darkgray"}`}
-              >
-                {appName}
-              </h1>
-              <p
-                className={`text-xs ${dark ? "text-white/60" : "text-darkgray-medium"}`}
-              >
-                {panelLabel}
-              </p>
-            </div>
-          </div>
-          <button
-            type="button"
-            onClick={() => setOpen(false)}
-            className={`p-2 rounded-xl transition-colors ${
-              dark
-                ? "text-white hover:bg-white/10"
-                : "text-darkgray hover:bg-coral/10"
-            }`}
-            aria-label="Tutup menu"
-          >
-            <X size={22} />
-          </button>
-        </div>
-
-        {/* Menu */}
-        <nav className="flex-1 space-y-1 overflow-y-auto">
+        <div className="grid grid-cols-5 items-end max-w-md mx-auto">
           {items.map((item) => {
             const isActive = pathname === item.href;
+
+            if (item.isPrimary) {
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  className="flex flex-col items-center justify-end pb-0.5 group"
+                >
+                  <span
+                    className={`-mt-6 w-12 h-12 rounded-full flex items-center justify-center shadow-lg transition-transform active:scale-95 ${
+                      dark
+                        ? "bg-sage text-white ring-4 ring-[#122b1f]"
+                        : "bg-sage text-white ring-4 ring-white"
+                    } ${isActive ? "bg-sage-dark" : "group-hover:bg-sage-dark"}`}
+                  >
+                    {item.icon}
+                  </span>
+                  <span
+                    className={`text-[10px] mt-1 leading-tight truncate max-w-full ${
+                      isActive
+                        ? dark
+                          ? "text-sage-light font-bold"
+                          : "text-sage font-bold"
+                        : dark
+                          ? "text-white/80 font-semibold"
+                          : "text-darkgray font-semibold"
+                    }`}
+                  >
+                    {item.label}
+                  </span>
+                </Link>
+              );
+            }
+
             return (
               <Link
                 key={item.href}
                 href={item.href}
-                onClick={() => setOpen(false)}
-                className={`flex items-center gap-3 px-4 py-3 rounded-xl transition-colors ${
+                className={`flex flex-col items-center justify-center gap-1 py-1 px-1 rounded-xl transition-colors min-w-0 ${
                   isActive
-                    ? "bg-sage text-white font-bold"
+                    ? dark
+                      ? "text-sage-light font-bold"
+                      : "text-sage font-bold"
                     : dark
-                      ? "text-white/70 hover:bg-white/10 hover:text-white"
-                      : "text-darkgray hover:bg-sage/10 hover:text-sage"
+                      ? "text-white/65 hover:text-white font-medium"
+                      : "text-darkgray-medium hover:text-sage font-medium"
                 }`}
               >
                 {item.icon}
-                <span className="font-medium">{item.label}</span>
+                <span className="text-[10px] leading-tight truncate max-w-full">
+                  {item.label}
+                </span>
               </Link>
             );
           })}
-        </nav>
-
-        {/* User Info + Logout */}
-        <div
-          className={`border-t pt-4 ${dark ? "border-white/10" : "border-lightgray"}`}
-        >
-          <div className="flex items-center gap-3 mb-4 px-2">
-            <div
-              className={`w-10 h-10 rounded-full flex items-center justify-center font-bold ${
-                dark ? "bg-white/10 text-white" : "bg-teal/10 text-teal"
-              }`}
-            >
-              {userName.charAt(0).toUpperCase()}
-            </div>
-            <div className="overflow-hidden">
-              <p
-                className={`text-sm font-bold truncate ${dark ? "text-white" : "text-darkgray"}`}
-              >
-                {userName}
-              </p>
-              <p
-                className={`text-xs truncate ${dark ? "text-white/60" : "text-darkgray-medium"}`}
-              >
-                {userMeta}
-              </p>
-            </div>
-          </div>
-
-          {/* TANPA <form>: tombol biasa type="button" -> tidak submit -> dialog iOS lenyap */}
-          <button
-            type="button"
-            onClick={handleLogout}
-            className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl transition-colors text-sm font-medium ${
-              dark
-                ? "bg-white/10 text-white hover:bg-white/20"
-                : "text-coral hover:bg-coral/10"
-            }`}
-          >
-            <LogOut size={20} />
-            <span>Keluar</span>
-          </button>
         </div>
-      </aside>
+      </nav>
     </>
   );
 }

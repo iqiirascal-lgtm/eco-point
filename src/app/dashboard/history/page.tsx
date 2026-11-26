@@ -103,8 +103,8 @@ export default function HistoryPage() {
     <div className="space-y-5">
       {/* Header */}
       <div>
-        <h2 className="text-2xl sm:text-3xl font-extrabold text-darkgray [font-family:var(--font-bricolage)] flex items-center gap-2">
-          <History className="text-teal shrink-0" size={26} /> Riwayat Poin
+        <h2 className="text-2xl sm:text-3xl font-extrabold text-darkgray [font-family:var(--font-bricolage)]">
+          Riwayat Poin
         </h2>
         <p className="text-sm text-darkgray-medium mt-1">
           Detail semua transaksi poin yang Anda dapatkan dan gunakan.

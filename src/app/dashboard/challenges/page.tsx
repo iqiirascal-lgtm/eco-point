@@ -64,7 +64,7 @@ export default function ChallengesPage() {
     if (result.success) {
       setMessage({
         type: "success",
-        text: `🎉 Misi selesai! ${result.message}`,
+        text: `Misi selesai! ${result.message}`,
       });
       await fetchData();
     } else {
@@ -97,8 +97,8 @@ export default function ChallengesPage() {
   return (
     <div className="space-y-6">
       <div className="mb-8">
-        <h2 className="text-3xl font-bold text-darkgray flex items-center gap-2">
-          <Target className="text-coral" size={32} /> Misi & Tantangan
+        <h2 className="text-2xl sm:text-3xl font-extrabold text-darkgray [font-family:var(--font-bricolage)]">
+          Misi & Tantangan
         </h2>
         <p className="text-darkgray-medium mt-1">
           Selesaikan misi untuk mendapatkan poin tambahan!

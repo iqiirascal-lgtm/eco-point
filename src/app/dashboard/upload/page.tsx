@@ -1,8 +1,16 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { createClient } from "@/lib/supabase";
-import { Camera, Upload, CheckCircle2, AlertCircle } from "lucide-react";
+import {
+  Camera,
+  Upload,
+  CheckCircle2,
+  AlertCircle,
+  Image as ImageIcon,
+  RefreshCw,
+  X,
+} from "lucide-react";
 import { useRouter } from "next/navigation";
 
 // ⚠️ Sesuaikan dengan nama bucket di Supabase Storage Anda (cek menu Storage)
@@ -18,10 +26,30 @@ export default function UploadPage() {
     text: string;
   } | null>(null);
   const [userId, setUserId] = useState<string | null>(null);
+  const [cameraOpen, setCameraOpen] = useState(false);
+  const [facingMode, setFacingMode] = useState<"environment" | "user">(
+    "environment",
+  );
+  const [cameraStarting, setCameraStarting] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
+  const cameraInputRef = useRef<HTMLInputElement>(null);
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const streamRef = useRef<MediaStream | null>(null);
 
   const supabase = createClient();
   const router = useRouter();
+
+  const stopCamera = useCallback(() => {
+    if (streamRef.current) {
+      streamRef.current.getTracks().forEach((t) => t.stop());
+      streamRef.current = null;
+    }
+    if (videoRef.current) {
+      videoRef.current.srcObject = null;
+    }
+    setCameraOpen(false);
+    setCameraStarting(false);
+  }, []);
 
   useEffect(() => {
     const init = async () => {
@@ -35,7 +63,81 @@ export default function UploadPage() {
       setUserId(user.id);
     };
     init();
+
+    return () => {
+      if (streamRef.current) {
+        streamRef.current.getTracks().forEach((t) => t.stop());
+      }
+    };
   }, []);
+
+  const startCamera = async (mode: "environment" | "user" = facingMode) => {
+    setMessage(null);
+    if (!navigator.mediaDevices?.getUserMedia) {
+      cameraInputRef.current?.click();
+      return;
+    }
+
+    if (streamRef.current) {
+      streamRef.current.getTracks().forEach((t) => t.stop());
+      streamRef.current = null;
+    }
+
+    setCameraOpen(true);
+    setCameraStarting(true);
+
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: { ideal: mode } },
+        audio: false,
+      });
+      streamRef.current = stream;
+      if (videoRef.current) {
+        videoRef.current.srcObject = stream;
+        await videoRef.current.play();
+      }
+    } catch {
+      stopCamera();
+      setMessage({
+        type: "error",
+        text: "Tidak dapat mengakses kamera secara langsung. Silakan gunakan kamera bawaan atau pilih dari galeri.",
+      });
+      cameraInputRef.current?.click();
+    } finally {
+      setCameraStarting(false);
+    }
+  };
+
+  const capturePhoto = () => {
+    const video = videoRef.current;
+    if (!video || !video.videoWidth || !video.videoHeight) return;
+
+    const canvas = document.createElement("canvas");
+    canvas.width = video.videoWidth;
+    canvas.height = video.videoHeight;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+
+    ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+    canvas.toBlob(
+      (blob) => {
+        if (!blob) return;
+        const captured = new File([blob], `setoran-${Date.now()}.jpg`, {
+          type: "image/jpeg",
+        });
+        handleFile(captured);
+        stopCamera();
+      },
+      "image/jpeg",
+      0.9,
+    );
+  };
+
+  const toggleFacingMode = () => {
+    const next = facingMode === "environment" ? "user" : "environment";
+    setFacingMode(next);
+    startCamera(next);
+  };
 
   const handleFile = (f: File) => {
     setMessage(null);
@@ -197,8 +299,68 @@ export default function UploadPage() {
             if (f) handleFile(f);
           }}
         />
+        <input
+          ref={cameraInputRef}
+          type="file"
+          accept="image/*"
+          capture="environment"
+          className="hidden"
+          onChange={(e) => {
+            const f = e.target.files?.[0];
+            if (f) handleFile(f);
+          }}
+        />
 
-        {preview ? (
+        {cameraOpen ? (
+          <div className="rounded-2xl overflow-hidden border border-lightgray bg-black mb-6">
+            <div className="relative">
+              <video
+                ref={videoRef}
+                playsInline
+                muted
+                className="w-full h-72 object-cover"
+              />
+              {cameraStarting && (
+                <div className="absolute inset-0 flex items-center justify-center bg-black/60 text-white text-xs font-medium">
+                  Menyiapkan kamera...
+                </div>
+              )}
+              <button
+                type="button"
+                onClick={stopCamera}
+                aria-label="Tutup kamera"
+                className="absolute top-3 right-3 p-2 rounded-full bg-black/60 text-white hover:bg-black/80"
+              >
+                <X size={18} />
+              </button>
+              <button
+                type="button"
+                onClick={toggleFacingMode}
+                aria-label="Ganti kamera"
+                className="absolute top-3 left-3 px-3 py-1.5 rounded-full bg-black/60 text-white text-xs font-semibold flex items-center gap-1.5 hover:bg-black/80"
+              >
+                <RefreshCw size={14} /> Balik
+              </button>
+            </div>
+            <div className="p-3 bg-[#122b1f] flex items-center justify-center gap-3">
+              <button
+                type="button"
+                onClick={capturePhoto}
+                disabled={cameraStarting}
+                className="px-6 py-2.5 rounded-xl bg-sage text-white text-sm font-bold flex items-center gap-2 hover:bg-sage-dark transition-colors disabled:opacity-50"
+              >
+                <Camera size={18} /> Ambil Foto
+              </button>
+              <button
+                type="button"
+                onClick={stopCamera}
+                className="px-4 py-2.5 rounded-xl bg-white/10 text-white text-sm font-medium hover:bg-white/20 transition-colors"
+              >
+                Batal
+              </button>
+            </div>
+          </div>
+        ) : preview ? (
           <div className="relative rounded-xl overflow-hidden border border-lightgray mb-6">
             <img
               src={preview}
@@ -214,23 +376,43 @@ export default function UploadPage() {
             </button>
           </div>
         ) : (
-          <button
-            type="button"
-            onClick={() => inputRef.current?.click()}
+          <div
             onDragOver={(e) => e.preventDefault()}
             onDrop={(e) => {
               e.preventDefault();
               const f = e.dataTransfer.files?.[0];
               if (f) handleFile(f);
             }}
-            className="w-full h-44 border-2 border-dashed border-lightgray rounded-xl flex flex-col items-center justify-center gap-2 hover:border-sage hover:bg-sage/5 transition-colors mb-6"
+            className="w-full border-2 border-dashed border-lightgray rounded-xl p-5 flex flex-col items-center justify-center gap-3 hover:border-sage/60 transition-colors mb-6"
           >
-            <Camera size={32} className="text-gray-400" />
-            <p className="text-sm font-medium text-darkgray">
-              Klik atau drag foto ke sini
-            </p>
-            <p className="text-xs text-darkgray-medium">PNG, JPG up to 5MB</p>
-          </button>
+            <div className="w-12 h-12 rounded-2xl bg-sage/10 text-sage flex items-center justify-center">
+              <Camera size={24} />
+            </div>
+            <div className="text-center">
+              <p className="text-sm font-bold text-darkgray">
+                Ambil foto langsung atau pilih dari galeri
+              </p>
+              <p className="text-xs text-darkgray-medium mt-0.5">
+                PNG, JPG maksimal 5MB
+              </p>
+            </div>
+            <div className="grid grid-cols-2 gap-2.5 w-full max-w-sm pt-1">
+              <button
+                type="button"
+                onClick={() => startCamera()}
+                className="py-2.5 px-3 rounded-xl bg-sage text-white text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 hover:bg-sage-dark transition-colors"
+              >
+                <Camera size={16} /> Buka Kamera
+              </button>
+              <button
+                type="button"
+                onClick={() => inputRef.current?.click()}
+                className="py-2.5 px-3 rounded-xl border border-lightgray bg-white text-darkgray text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 hover:bg-offwhite transition-colors"
+              >
+                <ImageIcon size={16} /> Pilih Galeri
+              </button>
+            </div>
+          </div>
         )}
 
         {/* Tombol Kirim */}

@@ -265,6 +265,16 @@ export default function AdminDashboard() {
                     Konfirmasi penukaran poin
                   </p>
                 </Link>
+
+                <Link
+                  href="/admin/challenges"
+                  className="bg-teal/5 border border-teal/15 rounded-xl p-4 hover:shadow-md transition-shadow"
+                >
+                  <p className="text-sm font-bold text-teal">Kelola Misi</p>
+                  <p className="text-xs text-darkgray-medium mt-1">
+                    Atur tantangan & bonus poin
+                  </p>
+                </Link>
               </div>
             </div>
 

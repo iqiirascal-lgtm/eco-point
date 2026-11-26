@@ -11,8 +11,10 @@ import {
   ClipboardList,
   Target,
   LogOut,
+  User,
 } from "lucide-react";
 import MobileNav from "@/components/MobileNav";
+import BrandLogo from "@/components/BrandLogo";
 
 interface Profile {
   id: string;
@@ -56,33 +58,35 @@ export default function AdminLayout({
     { href: "/admin/challenges", label: "Kelola Misi", icon: Target },
   ];
 
+  const mobileMenu = [
+    { href: "/admin", label: "Dashboard", icon: <LayoutDashboard size={20} /> },
+    { href: "/admin/merchandise", label: "Merch", icon: <Gift size={20} /> },
+    {
+      href: "/admin/verifikasi",
+      label: "Verifikasi",
+      icon: <CheckCircle size={22} />,
+      isPrimary: true,
+    },
+    { href: "/admin/challenges", label: "Misi", icon: <Target size={20} /> },
+    { href: "/admin/profile", label: "Profil", icon: <User size={20} /> },
+  ];
+
   return (
     <div className="min-h-screen bg-[#f2f5f3] flex flex-col md:flex-row">
       {/* Navigasi Mobile */}
       <MobileNav
         appName="ECO POINT"
         panelLabel="Admin Panel"
-        userName={profile?.full_name || "Admin"}
-        userMeta="Administrator"
+        role="admin"
         variant="dark"
-        items={menu.map((m) => ({
-          href: m.href,
-          label: m.label,
-          icon: <m.icon size={20} />,
-        }))}
+        items={mobileMenu}
       />
 
       {/* Sidebar Desktop - Dark Green */}
       <aside className="hidden md:flex md:w-56 lg:w-64 shrink-0 bg-[#122b1f] p-5 flex-col sticky top-0 h-screen">
         {/* Branding */}
         <div className="flex items-center gap-3 mb-10">
-          <div className="w-10 h-10 bg-white rounded-full flex items-center justify-center shrink-0">
-            <img
-              src="/logo.png"
-              alt="ECO POINT Logo"
-              className="w-7 h-7 object-contain"
-            />
-          </div>
+          <BrandLogo size="md" variant="dark" />
           <div>
             <h1 className="text-base font-bold text-white [font-family:var(--font-geom)] tracking-wide">
               ECO POINT
@@ -141,7 +145,7 @@ export default function AdminLayout({
       </aside>
 
       {/* Konten */}
-      <main className="flex-1 min-w-0 p-4 md:p-6 lg:p-8 overflow-y-auto">
+      <main className="flex-1 min-w-0 p-4 pb-24 md:pb-6 md:p-6 lg:pb-8 lg:p-8 overflow-y-auto">
         {children}
       </main>
     </div>

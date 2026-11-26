@@ -14,6 +14,7 @@ import {
   Leaf,
 } from "lucide-react";
 import { Bricolage_Grotesque, Poppins, Outfit } from "next/font/google";
+import BrandLogo from "@/components/BrandLogo";
 
 const bricolage = Bricolage_Grotesque({
   subsets: ["latin"],
@@ -227,12 +228,8 @@ export default function AuthPage() {
       {/* Card Auth */}
       <div className="relative bg-white rounded-2xl shadow-xl w-full max-w-md p-8">
         {/* Logo */}
-        <div className="w-16 h-16 bg-sage/15 rounded-full flex items-center justify-center mx-auto mb-4">
-          <img
-            src="/logo.png"
-            alt="ECO POINT Logo"
-            className="w-9 h-9 object-contain"
-          />
+        <div className="flex justify-center mb-4">
+          <BrandLogo size="lg" />
         </div>
 
         <h1 className="text-xl font-extrabold text-darkgray text-center [font-family:var(--font-bricolage)]">

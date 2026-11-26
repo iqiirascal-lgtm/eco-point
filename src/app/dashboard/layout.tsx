@@ -12,8 +12,11 @@ import {
   Target,
   History,
   LogOut,
+  Plus,
+  User,
 } from "lucide-react";
 import MobileNav from "@/components/MobileNav";
+import BrandLogo from "@/components/BrandLogo";
 import { Bricolage_Grotesque, Poppins, Outfit } from "next/font/google";
 
 const bricolage = Bricolage_Grotesque({
@@ -74,6 +77,19 @@ export default function DashboardLayout({
     { href: "/dashboard/history", label: "Riwayat Poin", icon: History },
   ];
 
+  const mobileMenu = [
+    { href: "/dashboard", label: "Dashboard", icon: <LayoutDashboard size={20} /> },
+    { href: "/dashboard/challenges", label: "Misi", icon: <Target size={20} /> },
+    {
+      href: "/dashboard/upload",
+      label: "Setor",
+      icon: <Plus size={24} />,
+      isPrimary: true,
+    },
+    { href: "/dashboard/merchandise", label: "Merch", icon: <Gift size={20} /> },
+    { href: "/dashboard/profile", label: "Profil", icon: <User size={20} /> },
+  ];
+
   return (
     <div
       className={`min-h-screen bg-gradient-to-b from-[#8fbb92] via-[#e2efdf] to-[#f4faf3] relative [font-family:var(--font-poppins)] ${poppins.variable} ${bricolage.variable} ${geom.variable}`}
@@ -91,13 +107,8 @@ export default function DashboardLayout({
       <MobileNav
         appName="ECO POINT"
         panelLabel="Student Panel"
-        userName={profile?.full_name || "Mahasiswa"}
-        userMeta={`${profile?.points || 0} Poin`}
-        items={menu.map((m) => ({
-          href: m.href,
-          label: m.label,
-          icon: <m.icon size={20} />,
-        }))}
+        role="student"
+        items={mobileMenu}
       />
 
       <div className="flex relative">
@@ -105,11 +116,7 @@ export default function DashboardLayout({
         <aside className="hidden md:flex md:w-56 lg:w-64 shrink-0 bg-white rounded-2xl shadow-lg m-4 p-5 flex-col sticky top-4 h-[calc(100vh-2rem)]">
           {/* Branding */}
           <div className="flex items-center gap-3 mb-8">
-            <img
-              src="/logo.png"
-              alt="ECO POINT Logo"
-              className="w-11 h-11 object-contain"
-            />
+            <BrandLogo size="md" />
             <div>
               <h1 className="text-base font-bold text-darkgray [font-family:var(--font-geom)] tracking-wide">
                 ECO POINT
@@ -170,7 +177,7 @@ export default function DashboardLayout({
         </aside>
 
         {/* Konten */}
-        <main className="flex-1 min-w-0 p-4 md:pt-6 md:pr-6 lg:pt-8 lg:pr-8 relative z-10">
+        <main className="flex-1 min-w-0 p-4 pb-24 md:pb-6 md:pt-6 md:pr-6 lg:pb-8 lg:pt-8 lg:pr-8 relative z-10">
           {children}
         </main>
       </div>
