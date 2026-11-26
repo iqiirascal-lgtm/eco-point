@@ -12,6 +12,7 @@ import {
   Pencil,
   ChevronDown,
 } from "lucide-react";
+import MerchandiseImage from "@/components/MerchandiseImage";
 
 const BUCKET = "merchandise-images";
 
@@ -415,7 +416,7 @@ export default function AdminMerchandisePage() {
               {/* Gambar + Chip Status */}
               <div className="relative bg-[#fbfcfb]">
                 <span
-                  className={`absolute top-2 right-2 sm:top-3 sm:right-3 px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-full text-[9px] sm:text-[10px] font-bold shadow-sm ${
+                  className={`absolute z-10 top-2 right-2 sm:top-3 sm:right-3 px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-full text-[9px] sm:text-[10px] font-bold shadow-sm ${
                     m.stock > 0
                       ? "bg-[#e5f2e9] text-sage"
                       : "bg-rose-100 text-rose-500"
@@ -423,17 +424,7 @@ export default function AdminMerchandisePage() {
                 >
                   {m.stock > 0 ? "Aktif ●" : "Habis ●"}
                 </span>
-                {m.image_url ? (
-                  <img
-                    src={m.image_url}
-                    alt={m.name}
-                    className="w-full aspect-square sm:aspect-auto sm:h-40 object-contain p-2 sm:p-3"
-                  />
-                ) : (
-                  <div className="w-full aspect-square sm:aspect-auto sm:h-40 flex items-center justify-center">
-                    <Package className="text-sage" size={36} />
-                  </div>
-                )}
+                <MerchandiseImage src={m.image_url} alt={m.name} />
               </div>
 
               {/* Isi Card */}
@@ -441,6 +432,10 @@ export default function AdminMerchandisePage() {
                 <h3 className="text-xs sm:text-base font-bold text-darkgray line-clamp-2 [font-family:var(--font-bricolage)]">
                   {m.name}
                 </h3>
+                <p className="hidden sm:block text-xs text-darkgray-medium mt-1 mb-3 line-clamp-2 flex-1">
+                  {m.description ||
+                    "Merchandise eksklusif ramah lingkungan ECO POINT."}
+                </p>
 
                 <div className="flex items-center justify-between gap-2 mt-1.5 sm:mt-0 sm:mb-3 pt-1.5 sm:pt-3 border-t border-lightgray">
                   <span className="text-sm sm:text-base font-bold text-sage whitespace-nowrap">

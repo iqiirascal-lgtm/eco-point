@@ -51,8 +51,10 @@ export default function MobileNav({
     <>
       {/* ===== Mobile Top Bar ===== */}
       <header
-        className={`lg:hidden fixed top-0 left-0 right-0 z-40 mx-2 mt-2 rounded-2xl shadow-sm px-4 py-3 flex items-center justify-between backdrop-blur-md ${
-          dark ? "bg-[#122b1f]/95" : "bg-white/90"
+        className={`md:hidden sticky top-0 z-40 w-full px-4 py-3 flex items-center justify-between border-b shadow-sm ${
+          dark
+            ? "bg-[#122b1f] border-white/10"
+            : "bg-white border-lightgray"
         }`}
       >
         <div className="flex items-center gap-2">
@@ -101,14 +103,14 @@ export default function MobileNav({
       {/* ===== Overlay Gelap ===== */}
       {open && (
         <div
-          className="lg:hidden fixed inset-0 z-50 bg-black/40"
+          className="md:hidden fixed inset-0 z-50 bg-black/40"
           onClick={() => setOpen(false)}
         />
       )}
 
       {/* ===== Drawer Sidebar ===== */}
       <aside
-        className={`lg:hidden fixed top-0 left-0 bottom-0 z-[60] w-72 max-w-[85vw] shadow-2xl p-6 flex flex-col transition-transform duration-300 ${
+        className={`md:hidden fixed top-0 left-0 bottom-0 z-[60] w-72 max-w-[85vw] shadow-2xl p-6 flex flex-col transition-transform duration-300 ${
           open ? "translate-x-0" : "-translate-x-full"
         } ${dark ? "bg-[#122b1f]" : "bg-white"}`}
       >

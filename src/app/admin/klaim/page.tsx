@@ -90,9 +90,11 @@ export default function KlaimPage() {
 
   return (
     <div className="space-y-6">
-      <div className="mb-8">
-        <h2 className="text-3xl font-bold text-darkgray">Riwayat Klaim</h2>
-        <p className="text-darkgray-medium mt-1">
+      <div>
+        <h2 className="text-2xl sm:text-3xl font-extrabold text-darkgray [font-family:var(--font-bricolage)]">
+          Riwayat Klaim
+        </h2>
+        <p className="text-sm text-darkgray-medium mt-1">
           Pantau dan proses penukaran poin mahasiswa.
         </p>
       </div>
@@ -102,29 +104,96 @@ export default function KlaimPage() {
           <div className="w-8 h-8 border-4 border-sage border-t-transparent rounded-full animate-spin mx-auto"></div>
         </div>
       ) : redemptions.length === 0 ? (
-        <div className="glass-card p-12 text-center">
-          <Clock className="mx-auto text-gray-400 mb-4" size={48} />
-          <p className="text-darkgray-medium">Belum ada riwayat klaim.</p>
+        <div className="bg-white rounded-2xl p-12 text-center shadow-sm">
+          <Clock className="mx-auto text-gray-400 mb-4" size={44} />
+          <p className="text-sm text-darkgray-medium">
+            Belum ada riwayat klaim.
+          </p>
         </div>
       ) : (
-        <div className="glass-card overflow-hidden">
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[640px]">
-              <thead className="bg-offwhite border-b border-lightgray">
+        <div className="bg-white rounded-2xl shadow-sm overflow-hidden">
+          {/* Mobile & Tablet Card View */}
+          <div className="lg:hidden divide-y divide-lightgray">
+            {redemptions.map((redemption) => (
+              <div key={redemption.id} className="p-4 space-y-3">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="text-sm font-bold text-darkgray truncate">
+                      {redemption.users?.full_name || "Mahasiswa"}
+                    </p>
+                    <p className="text-xs text-darkgray-medium truncate">
+                      {redemption.users?.email}
+                    </p>
+                  </div>
+                  <span
+                    className={`shrink-0 px-2.5 py-1 rounded-full text-xs font-bold ${
+                      redemption.status === "completed"
+                        ? "bg-sage/10 text-sage"
+                        : redemption.status === "cancelled"
+                          ? "bg-coral/10 text-coral"
+                          : "bg-amber/10 text-amber"
+                    }`}
+                  >
+                    {redemption.status === "completed"
+                      ? "Selesai"
+                      : redemption.status === "cancelled"
+                        ? "Dibatalkan"
+                        : "Pending"}
+                  </span>
+                </div>
+
+                <div className="flex items-center justify-between text-xs">
+                  <div>
+                    <p className="font-bold text-darkgray">
+                      {redemption.merchandise?.name}
+                    </p>
+                    <p className="text-sage font-medium">
+                      {redemption.merchandise?.points_required} Poin
+                    </p>
+                  </div>
+                  <span className="text-darkgray-medium">
+                    {new Date(redemption.created_at).toLocaleDateString("id-ID")}
+                  </span>
+                </div>
+
+                {redemption.status === "pending" && (
+                  <div className="flex gap-2">
+                    <button
+                      onClick={() => handleComplete(redemption.id)}
+                      className="flex-1 flex items-center justify-center gap-1.5 bg-sage text-white rounded-lg px-3 py-2 text-xs font-bold hover:bg-sage-dark transition-colors"
+                    >
+                      <CheckCircle size={14} /> Selesai
+                    </button>
+                    <button
+                      onClick={() => handleCancel(redemption.id)}
+                      className="flex-1 flex items-center justify-center gap-1.5 bg-coral text-white rounded-lg px-3 py-2 text-xs font-bold hover:opacity-90 transition-opacity"
+                    >
+                      <XCircle size={14} /> Batalkan
+                    </button>
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+
+          {/* Desktop Table View */}
+          <div className="hidden lg:block overflow-x-auto">
+            <table className="w-full">
+              <thead className="bg-[#f2f5f3] border-b border-lightgray">
                 <tr>
-                  <th className="text-left px-6 py-4 text-sm font-medium text-darkgray-medium">
+                  <th className="text-left px-4 py-3.5 text-xs font-bold text-darkgray-medium">
                     Mahasiswa
                   </th>
-                  <th className="text-left px-6 py-4 text-sm font-medium text-darkgray-medium">
+                  <th className="text-left px-4 py-3.5 text-xs font-bold text-darkgray-medium">
                     Merchandise
                   </th>
-                  <th className="text-left px-6 py-4 text-sm font-medium text-darkgray-medium">
+                  <th className="text-left px-4 py-3.5 text-xs font-bold text-darkgray-medium">
                     Tanggal
                   </th>
-                  <th className="text-left px-6 py-4 text-sm font-medium text-darkgray-medium">
+                  <th className="text-left px-4 py-3.5 text-xs font-bold text-darkgray-medium">
                     Status
                   </th>
-                  <th className="text-left px-6 py-4 text-sm font-medium text-darkgray-medium">
+                  <th className="text-left px-4 py-3.5 text-xs font-bold text-darkgray-medium">
                     Aksi
                   </th>
                 </tr>
@@ -132,30 +201,30 @@ export default function KlaimPage() {
               <tbody className="divide-y divide-lightgray">
                 {redemptions.map((redemption) => (
                   <tr key={redemption.id} className="hover:bg-offwhite/50">
-                    <td className="px-6 py-4">
-                      <p className="font-medium text-darkgray">
+                    <td className="px-4 py-3.5">
+                      <p className="text-sm font-bold text-darkgray">
                         {redemption.users?.full_name}
                       </p>
-                      <p className="text-sm text-darkgray-medium">
+                      <p className="text-xs text-darkgray-medium">
                         {redemption.users?.email}
                       </p>
                     </td>
-                    <td className="px-6 py-4">
-                      <p className="font-medium text-darkgray">
+                    <td className="px-4 py-3.5">
+                      <p className="text-sm font-bold text-darkgray">
                         {redemption.merchandise?.name}
                       </p>
-                      <p className="text-sm text-sage">
+                      <p className="text-xs font-medium text-sage">
                         {redemption.merchandise?.points_required} Poin
                       </p>
                     </td>
-                    <td className="px-6 py-4 text-sm text-darkgray-medium">
+                    <td className="px-4 py-3.5 text-xs text-darkgray-medium whitespace-nowrap">
                       {new Date(redemption.created_at).toLocaleDateString(
                         "id-ID",
                       )}
                     </td>
-                    <td className="px-6 py-4">
+                    <td className="px-4 py-3.5">
                       <span
-                        className={`px-3 py-1 rounded-full text-xs font-medium ${
+                        className={`px-2.5 py-1 rounded-full text-xs font-bold ${
                           redemption.status === "completed"
                             ? "bg-sage/10 text-sage"
                             : redemption.status === "cancelled"
@@ -170,9 +239,9 @@ export default function KlaimPage() {
                             : "Pending"}
                       </span>
                     </td>
-                    <td className="px-6 py-4">
+                    <td className="px-4 py-3.5">
                       {redemption.status === "pending" && (
-                        <div className="flex gap-2">
+                        <div className="flex gap-1.5">
                           <button
                             onClick={() => handleComplete(redemption.id)}
                             className="text-sage hover:bg-sage/10 p-2 rounded-lg transition-colors"

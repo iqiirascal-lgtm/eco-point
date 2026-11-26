@@ -2,7 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase";
-import { Package, Gift, Lock, Coins } from "lucide-react";
+import { Gift, Lock, Coins } from "lucide-react";
+import MerchandiseImage from "@/components/MerchandiseImage";
 
 interface Merch {
   id: string;
@@ -154,20 +155,10 @@ export default function MerchandisePage() {
               >
                 {/* Gambar Produk */}
                 <div className="relative bg-[#fbfcfb]">
-                  <span className="absolute top-2 right-2 sm:top-3 sm:right-3 px-2 py-0.5 sm:px-2.5 sm:py-1 bg-white/90 rounded-full text-[9px] sm:text-[10px] font-bold text-darkgray-medium shadow-sm">
+                  <span className="absolute z-10 top-2 right-2 sm:top-3 sm:right-3 px-2 py-0.5 sm:px-2.5 sm:py-1 bg-white/95 rounded-full text-[9px] sm:text-[10px] font-bold text-darkgray-medium shadow-sm">
                     Stok: {m.stock}
                   </span>
-                  {m.image_url ? (
-                    <img
-                      src={m.image_url}
-                      alt={m.name}
-                      className="w-full aspect-square sm:aspect-auto sm:h-40 object-contain p-2 sm:p-3"
-                    />
-                  ) : (
-                    <div className="w-full aspect-square sm:aspect-auto sm:h-40 flex items-center justify-center">
-                      <Package className="text-sage" size={36} />
-                    </div>
-                  )}
+                  <MerchandiseImage src={m.image_url} alt={m.name} />
                 </div>
 
                 {/* Isi Card */}
@@ -175,8 +166,9 @@ export default function MerchandisePage() {
                   <h3 className="text-xs sm:text-base font-bold text-darkgray line-clamp-2 [font-family:var(--font-bricolage)]">
                     {m.name}
                   </h3>
-                  <p className="hidden sm:block text-xs text-darkgray-medium mt-1 mb-4 flex-1">
-                    {m.description}
+                  <p className="hidden sm:block text-xs text-darkgray-medium mt-1 mb-4 flex-1 line-clamp-2">
+                    {m.description ||
+                      "Merchandise eksklusif ramah lingkungan ECO POINT."}
                   </p>
 
                   <div className="flex items-center justify-between mt-1.5 sm:mt-0 sm:mb-3">

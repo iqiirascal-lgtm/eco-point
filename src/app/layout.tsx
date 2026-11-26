@@ -1,5 +1,24 @@
 import type { Metadata, Viewport } from "next";
+import { Bricolage_Grotesque, Poppins, Outfit } from "next/font/google";
 import "./globals.css";
+
+const bricolage = Bricolage_Grotesque({
+  subsets: ["latin"],
+  weight: ["700", "800"],
+  variable: "--font-bricolage",
+});
+
+const poppins = Poppins({
+  subsets: ["latin"],
+  weight: ["400", "500", "600"],
+  variable: "--font-poppins",
+});
+
+const geom = Outfit({
+  subsets: ["latin"],
+  weight: ["700"],
+  variable: "--font-geom",
+});
 
 export const metadata: Metadata = {
   title: "ECO POINT - UPJ Campus Waste Management",
@@ -17,8 +36,13 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="id">
-      <body className="min-h-screen bg-offwhite">{children}</body>
+    <html
+      lang="id"
+      className={`${poppins.variable} ${bricolage.variable} ${geom.variable}`}
+    >
+      <body className="min-h-screen bg-offwhite [font-family:var(--font-poppins)]">
+        {children}
+      </body>
     </html>
   );
 }

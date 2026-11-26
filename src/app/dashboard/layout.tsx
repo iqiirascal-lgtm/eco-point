@@ -102,7 +102,7 @@ export default function DashboardLayout({
 
       <div className="flex relative">
         {/* Sidebar Desktop */}
-        <aside className="hidden lg:flex w-64 bg-white rounded-2xl shadow-lg m-4 p-5 flex-col sticky top-4 h-[calc(100vh-2rem)]">
+        <aside className="hidden md:flex md:w-56 lg:w-64 shrink-0 bg-white rounded-2xl shadow-lg m-4 p-5 flex-col sticky top-4 h-[calc(100vh-2rem)]">
           {/* Branding */}
           <div className="flex items-center gap-3 mb-8">
             <img
@@ -170,7 +170,7 @@ export default function DashboardLayout({
         </aside>
 
         {/* Konten */}
-        <main className="flex-1 min-w-0 p-4 pt-20 lg:pt-8 lg:pr-8 relative z-10">
+        <main className="flex-1 min-w-0 p-4 md:pt-6 md:pr-6 lg:pt-8 lg:pr-8 relative z-10">
           {children}
         </main>
       </div>

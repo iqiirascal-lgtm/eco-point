@@ -142,7 +142,7 @@ export default function VerifikasiPage() {
     <div className="space-y-6">
       {/* Header */}
       <div>
-        <h2 className="text-3xl font-extrabold text-darkgray [font-family:var(--font-bricolage)]">
+        <h2 className="text-2xl sm:text-3xl font-extrabold text-darkgray [font-family:var(--font-bricolage)]">
           Verifikasi Sampah
         </h2>
         <p className="text-sm text-darkgray-medium mt-1">
@@ -181,26 +181,127 @@ export default function VerifikasiPage() {
         </div>
       ) : (
         <div className="bg-white rounded-2xl shadow-sm overflow-hidden">
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[860px]">
+          {/* Tampilan Kartu untuk Mobile & Tablet (< lg) agar tidak overflow */}
+          <div className="lg:hidden divide-y divide-lightgray">
+            {paged.map((sub) => (
+              <div key={sub.id} className="p-4 space-y-3">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="flex items-center gap-3 min-w-0">
+                    <div className="w-10 h-10 rounded-full bg-teal/10 text-teal flex items-center justify-center font-bold text-sm shrink-0">
+                      {(sub.users?.full_name || "U").charAt(0).toUpperCase()}
+                    </div>
+                    <div className="min-w-0">
+                      <p className="text-sm font-bold text-darkgray truncate">
+                        {sub.users?.full_name || "Mahasiswa"}
+                      </p>
+                      <p className="text-[11px] text-darkgray-medium truncate">
+                        {sub.users?.nim
+                          ? `NIM ${sub.users.nim}`
+                          : sub.users?.email}
+                      </p>
+                    </div>
+                  </div>
+                  <span className="shrink-0 px-2.5 py-1 rounded-full bg-sage/10 text-sage-dark text-[11px] font-bold">
+                    {sub.status === "approved"
+                      ? `+${sub.points_earned || 10} Poin`
+                      : "+10 Poin"}
+                  </span>
+                </div>
+
+                <div className="flex items-center gap-3">
+                  {sub.photo_url && (
+                    <button
+                      type="button"
+                      onClick={() => setDetail(sub)}
+                      className="shrink-0 rounded-lg overflow-hidden border border-lightgray hover:opacity-85 transition-opacity"
+                    >
+                      <img
+                        src={sub.photo_url}
+                        alt="Bukti"
+                        className="w-16 h-14 object-cover"
+                      />
+                    </button>
+                  )}
+                  <div className="text-xs text-darkgray-medium space-y-1 min-w-0">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <span
+                        className={`px-2 py-0.5 rounded-full text-[11px] font-bold ${
+                          sub.category === "plastic"
+                            ? "bg-sky-50 text-sky-700"
+                            : "bg-amber/15 text-amber-700"
+                        }`}
+                      >
+                        {sub.category === "plastic" ? "Plastik" : "Kertas"}
+                      </span>
+                      <span
+                        className={`px-2 py-0.5 rounded-full text-[11px] font-bold ${
+                          sub.status === "approved"
+                            ? "bg-sage/10 text-sage"
+                            : sub.status === "rejected"
+                              ? "bg-coral/10 text-coral"
+                              : "bg-amber/10 text-amber"
+                        }`}
+                      >
+                        {sub.status === "approved"
+                          ? "Disetujui"
+                          : sub.status === "rejected"
+                            ? "Ditolak"
+                            : "Menunggu"}
+                      </span>
+                    </div>
+                    <p>{formatDate(sub.created_at)}</p>
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap gap-2">
+                  {sub.status === "pending" && (
+                    <>
+                      <button
+                        onClick={() => handleApprove(sub.id)}
+                        className="flex-1 min-w-[100px] flex items-center justify-center gap-1.5 bg-sage text-white rounded-lg px-3 py-2 text-xs font-bold hover:bg-sage-dark transition-colors"
+                      >
+                        <Check size={14} /> Setujui
+                      </button>
+                      <button
+                        onClick={() => handleReject(sub.id)}
+                        className="flex-1 min-w-[100px] flex items-center justify-center gap-1.5 bg-coral text-white rounded-lg px-3 py-2 text-xs font-bold hover:opacity-90 transition-opacity"
+                      >
+                        <X size={14} /> Tolak
+                      </button>
+                    </>
+                  )}
+                  <button
+                    onClick={() => setDetail(sub)}
+                    className="flex-1 min-w-[110px] flex items-center justify-center gap-1.5 bg-lightgray/50 text-darkgray rounded-lg px-3 py-2 text-xs font-bold hover:bg-lightgray transition-colors"
+                  >
+                    <Eye size={14} /> Lihat Detail
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          {/* Tampilan Tabel Desktop (lg+) — ringkas dan bebas overflow */}
+          <div className="hidden lg:block overflow-x-auto">
+            <table className="w-full">
               <thead className="bg-[#f2f5f3] border-b border-lightgray">
                 <tr>
-                  <th className="text-left px-6 py-4 text-xs font-bold text-darkgray-medium">
+                  <th className="text-left px-4 py-3.5 text-xs font-bold text-darkgray-medium">
                     Mahasiswa
                   </th>
-                  <th className="text-left px-6 py-4 text-xs font-bold text-darkgray-medium">
-                    Jenis Sampah
+                  <th className="text-left px-4 py-3.5 text-xs font-bold text-darkgray-medium">
+                    Jenis
                   </th>
-                  <th className="text-left px-6 py-4 text-xs font-bold text-darkgray-medium">
-                    Bukti Foto
+                  <th className="text-left px-4 py-3.5 text-xs font-bold text-darkgray-medium">
+                    Bukti
                   </th>
-                  <th className="text-left px-6 py-4 text-xs font-bold text-darkgray-medium">
+                  <th className="text-left px-4 py-3.5 text-xs font-bold text-darkgray-medium">
                     Tanggal Pengajuan
                   </th>
-                  <th className="text-left px-6 py-4 text-xs font-bold text-darkgray-medium">
-                    Estimasi Poin
+                  <th className="text-left px-4 py-3.5 text-xs font-bold text-darkgray-medium">
+                    Poin
                   </th>
-                  <th className="text-left px-6 py-4 text-xs font-bold text-darkgray-medium">
+                  <th className="text-left px-4 py-3.5 text-xs font-bold text-darkgray-medium">
                     Aksi
                   </th>
                 </tr>
@@ -209,18 +310,18 @@ export default function VerifikasiPage() {
                 {paged.map((sub) => (
                   <tr key={sub.id} className="hover:bg-offwhite/50">
                     {/* Mahasiswa */}
-                    <td className="px-6 py-4">
-                      <div className="flex items-center gap-3">
-                        <div className="w-10 h-10 rounded-full bg-teal/10 text-teal flex items-center justify-center font-bold text-sm shrink-0">
+                    <td className="px-4 py-3.5">
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <div className="w-9 h-9 rounded-full bg-teal/10 text-teal flex items-center justify-center font-bold text-xs shrink-0">
                           {(sub.users?.full_name || "U")
                             .charAt(0)
                             .toUpperCase()}
                         </div>
-                        <div>
-                          <p className="text-sm font-bold text-darkgray">
+                        <div className="min-w-0 max-w-[165px] xl:max-w-[220px]">
+                          <p className="text-sm font-bold text-darkgray truncate">
                             {sub.users?.full_name || "Mahasiswa"}
                           </p>
-                          <p className="text-[11px] text-darkgray-medium">
+                          <p className="text-[11px] text-darkgray-medium truncate">
                             {sub.users?.nim
                               ? `NIM ${sub.users.nim}`
                               : sub.users?.email}
@@ -230,57 +331,72 @@ export default function VerifikasiPage() {
                     </td>
 
                     {/* Jenis */}
-                    <td className="px-6 py-4 text-sm text-darkgray capitalize">
-                      {sub.category === "plastic" ? "Plastik" : "Kertas"}
+                    <td className="px-4 py-3.5 whitespace-nowrap">
+                      <span
+                        className={`inline-flex px-2.5 py-1 rounded-full text-xs font-bold ${
+                          sub.category === "plastic"
+                            ? "bg-sky-50 text-sky-700"
+                            : "bg-amber/15 text-amber-700"
+                        }`}
+                      >
+                        {sub.category === "plastic" ? "Plastik" : "Kertas"}
+                      </span>
                     </td>
 
                     {/* Foto */}
-                    <td className="px-6 py-4">
+                    <td className="px-4 py-3.5">
                       {sub.photo_url && (
-                        <img
-                          src={sub.photo_url}
-                          alt="Bukti"
-                          className="w-16 h-14 rounded-lg object-cover border border-lightgray"
-                        />
+                        <button
+                          type="button"
+                          onClick={() => setDetail(sub)}
+                          className="rounded-lg overflow-hidden border border-lightgray hover:opacity-85 transition-opacity block"
+                          title="Klik untuk perbesar"
+                        >
+                          <img
+                            src={sub.photo_url}
+                            alt="Bukti"
+                            className="w-14 h-12 object-cover"
+                          />
+                        </button>
                       )}
                     </td>
 
                     {/* Tanggal */}
-                    <td className="px-6 py-4 text-xs text-darkgray-medium">
+                    <td className="px-4 py-3.5 text-xs text-darkgray-medium">
                       {formatDate(sub.created_at)}
                     </td>
 
                     {/* Poin */}
-                    <td className="px-6 py-4 text-sm font-bold text-darkgray">
+                    <td className="px-4 py-3.5 text-xs font-bold text-sage whitespace-nowrap">
                       {sub.status === "approved"
                         ? `+${sub.points_earned || 10} Poin`
                         : "+10 Poin"}
                     </td>
 
                     {/* Aksi */}
-                    <td className="px-6 py-4">
-                      <div className="flex flex-col gap-2 min-w-[180px]">
+                    <td className="px-4 py-3.5">
+                      <div className="flex flex-col gap-1.5 w-[156px]">
                         {sub.status === "pending" && (
-                          <div className="flex gap-2">
+                          <div className="flex gap-1.5">
                             <button
                               onClick={() => handleApprove(sub.id)}
-                              className="flex-1 flex items-center justify-center gap-1.5 bg-sage text-white rounded-lg px-3 py-2 text-xs font-bold hover:bg-sage-dark transition-colors"
+                              className="flex-1 flex items-center justify-center gap-1 bg-sage text-white rounded-lg px-2.5 py-1.5 text-xs font-bold hover:bg-sage-dark transition-colors whitespace-nowrap"
                             >
-                              <Check size={14} /> Setujui
+                              <Check size={13} /> Setujui
                             </button>
                             <button
                               onClick={() => handleReject(sub.id)}
-                              className="flex-1 flex items-center justify-center gap-1.5 bg-coral text-white rounded-lg px-3 py-2 text-xs font-bold hover:opacity-90 transition-opacity"
+                              className="flex-1 flex items-center justify-center gap-1 bg-coral text-white rounded-lg px-2.5 py-1.5 text-xs font-bold hover:opacity-90 transition-opacity whitespace-nowrap"
                             >
-                              <X size={14} /> Tolak
+                              <X size={13} /> Tolak
                             </button>
                           </div>
                         )}
                         <button
                           onClick={() => setDetail(sub)}
-                          className="flex items-center justify-center gap-1.5 bg-lightgray/50 text-darkgray rounded-lg px-3 py-2 text-xs font-bold hover:bg-lightgray transition-colors"
+                          className="flex items-center justify-center gap-1.5 bg-lightgray/50 text-darkgray rounded-lg px-2.5 py-1.5 text-xs font-bold hover:bg-lightgray transition-colors whitespace-nowrap"
                         >
-                          <Eye size={14} /> Lihat Detail
+                          <Eye size={13} /> Lihat Detail
                         </button>
                       </div>
                     </td>
@@ -291,7 +407,7 @@ export default function VerifikasiPage() {
           </div>
 
           {/* Footer + Pagination */}
-          <div className="px-6 py-4 border-t border-lightgray flex items-center justify-between">
+          <div className="px-4 sm:px-6 py-4 border-t border-lightgray flex flex-wrap items-center justify-between gap-3">
             <p className="text-xs text-darkgray-medium">
               Menampilkan{" "}
               <span className="font-bold text-darkgray">{paged.length}</span>{" "}

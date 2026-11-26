@@ -57,7 +57,7 @@ export default function AdminLayout({
   ];
 
   return (
-    <div className="min-h-screen bg-[#f2f5f3] flex">
+    <div className="min-h-screen bg-[#f2f5f3] flex flex-col md:flex-row">
       {/* Navigasi Mobile */}
       <MobileNav
         appName="ECO POINT"
@@ -73,7 +73,7 @@ export default function AdminLayout({
       />
 
       {/* Sidebar Desktop - Dark Green */}
-      <aside className="hidden lg:flex w-64 bg-[#122b1f] p-5 flex-col sticky top-0 h-screen">
+      <aside className="hidden md:flex md:w-56 lg:w-64 shrink-0 bg-[#122b1f] p-5 flex-col sticky top-0 h-screen">
         {/* Branding */}
         <div className="flex items-center gap-3 mb-10">
           <div className="w-10 h-10 bg-white rounded-full flex items-center justify-center shrink-0">
@@ -84,7 +84,7 @@ export default function AdminLayout({
             />
           </div>
           <div>
-            <h1 className="text-base font-bold text-white tracking-wide">
+            <h1 className="text-base font-bold text-white [font-family:var(--font-geom)] tracking-wide">
               ECO POINT
             </h1>
             <p className="text-[10px] text-white/60 leading-tight">
@@ -141,7 +141,7 @@ export default function AdminLayout({
       </aside>
 
       {/* Konten */}
-      <main className="flex-1 min-w-0 p-4 pt-20 lg:p-8 overflow-y-auto">  
+      <main className="flex-1 min-w-0 p-4 md:p-6 lg:p-8 overflow-y-auto">
         {children}
       </main>
     </div>
