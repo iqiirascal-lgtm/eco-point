@@ -2,7 +2,7 @@ import { createClient } from "@/lib/supabase-server";
 import { revalidatePath } from "next/cache";
 import { NextResponse } from "next/server";
 
-export async function POST() {
+export async function POST(request: Request) {
   const supabase = await createClient();
 
   // Logout dari Supabase
@@ -16,8 +16,6 @@ export async function POST() {
   // Revalidate cache
   revalidatePath("/", "layout");
 
-  // Redirect ke halaman login
-  return NextResponse.redirect(
-    new URL("/", process.env.NEXT_PUBLIC_BASE_URL || "http://localhost:3000"),
-  );
+  // Redirect ke halaman utama pada origin yang sama
+  return NextResponse.redirect(new URL("/", request.url), { status: 303 });
 }

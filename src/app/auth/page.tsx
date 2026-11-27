@@ -15,26 +15,7 @@ import {
   Eye,
   EyeOff,
 } from "lucide-react";
-import { Bricolage_Grotesque, Poppins, Outfit } from "next/font/google";
 import BrandLogo from "@/components/BrandLogo";
-
-const bricolage = Bricolage_Grotesque({
-  subsets: ["latin"],
-  weight: ["700", "800"],
-  variable: "--font-bricolage",
-});
-
-const poppins = Poppins({
-  subsets: ["latin"],
-  weight: ["400", "500", "600"],
-  variable: "--font-poppins",
-});
-
-const geom = Outfit({
-  subsets: ["latin"],
-  weight: ["700"],
-  variable: "--font-geom",
-});
 
 /* ===== Ilustrasi Kiri (Kertas & Kardus) ===== */
 function PaperIllustration() {
@@ -473,9 +454,7 @@ function AuthCard() {
 
 export default function AuthPage() {
   return (
-    <div
-      className={`min-h-screen relative overflow-hidden bg-gradient-to-br from-[#f5faf4] via-[#e7f3e8] to-[#cbe2cf] [font-family:var(--font-poppins)] ${poppins.variable} ${bricolage.variable} ${geom.variable} flex items-center justify-center py-10 px-4`}
-    >
+    <div className="min-h-screen relative overflow-hidden bg-gradient-to-br from-[#f5faf4] via-[#e7f3e8] to-[#cbe2cf] [font-family:var(--font-poppins)] flex items-center justify-center py-10 px-4">
       {/* Garis kontur */}
       <div
         className="pointer-events-none absolute -top-28 -left-28 w-[520px] h-[520px] opacity-40"

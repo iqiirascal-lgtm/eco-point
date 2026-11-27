@@ -28,8 +28,20 @@ export default function AdminLayout({
   children: React.ReactNode;
 }) {
   const [profile, setProfile] = useState<Profile | null>(null);
+  const [signingOut, setSigningOut] = useState(false);
   const pathname = usePathname();
   const supabase = createClient();
+
+  const handleLogout = async () => {
+    if (signingOut) return;
+    setSigningOut(true);
+    try {
+      await supabase.auth.signOut();
+    } catch {
+      // tetap keluar ke halaman utama
+    }
+    window.location.assign("/");
+  };
 
   useEffect(() => {
     const fetchProfile = async () => {
@@ -134,15 +146,15 @@ export default function AdminLayout({
               <p className="text-[11px] text-white/60">Administrator</p>
             </div>
           </div>
-          <form action="/auth/logout" method="POST">
-            <button
-              type="submit"
-              className="w-full flex items-center gap-3 px-4 py-2.5 rounded-xl bg-white/10 text-white hover:bg-white/20 transition-colors text-sm font-medium"
-            >
-              <LogOut size={18} />
-              <span>Keluar</span>
-            </button>
-          </form>
+          <button
+            type="button"
+            onClick={handleLogout}
+            disabled={signingOut}
+            className="w-full flex items-center gap-3 px-4 py-2.5 rounded-xl bg-white/10 text-white hover:bg-white/20 transition-colors text-sm font-medium disabled:opacity-50"
+          >
+            <LogOut size={18} />
+            <span>{signingOut ? "Keluar..." : "Keluar"}</span>
+          </button>
         </div>
       </aside>
 

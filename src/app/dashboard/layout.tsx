@@ -17,25 +17,6 @@ import {
 } from "lucide-react";
 import MobileNav from "@/components/MobileNav";
 import BrandLogo from "@/components/BrandLogo";
-import { Bricolage_Grotesque, Poppins, Outfit } from "next/font/google";
-
-const bricolage = Bricolage_Grotesque({
-  subsets: ["latin"],
-  weight: ["700", "800"],
-  variable: "--font-bricolage",
-});
-
-const poppins = Poppins({
-  subsets: ["latin"],
-  weight: ["400", "500", "600"],
-  variable: "--font-poppins",
-});
-
-const geom = Outfit({
-  subsets: ["latin"],
-  weight: ["700"],
-  variable: "--font-geom",
-});
 
 interface Profile {
   id: string;
@@ -49,8 +30,20 @@ export default function DashboardLayout({
   children: React.ReactNode;
 }) {
   const [profile, setProfile] = useState<Profile | null>(null);
+  const [signingOut, setSigningOut] = useState(false);
   const pathname = usePathname();
   const supabase = createClient();
+
+  const handleLogout = async () => {
+    if (signingOut) return;
+    setSigningOut(true);
+    try {
+      await supabase.auth.signOut();
+    } catch {
+      // tetap keluar ke halaman utama
+    }
+    window.location.assign("/");
+  };
 
   useEffect(() => {
     const fetchProfile = async () => {
@@ -91,9 +84,7 @@ export default function DashboardLayout({
   ];
 
   return (
-    <div
-      className={`min-h-screen bg-gradient-to-b from-[#8fbb92] via-[#e2efdf] to-[#f4faf3] relative [font-family:var(--font-poppins)] ${poppins.variable} ${bricolage.variable} ${geom.variable}`}
-    >
+    <div className="min-h-screen bg-gradient-to-b from-[#8fbb92] via-[#e2efdf] to-[#f4faf3] relative [font-family:var(--font-poppins)]">
       {/* Garis kontur dekoratif kanan-atas */}
       <div
         className="pointer-events-none absolute top-0 right-0 w-[560px] h-[420px] opacity-30"
@@ -164,15 +155,15 @@ export default function DashboardLayout({
                 </p>
               </div>
             </div>
-            <form action="/auth/logout" method="POST">
-              <button
-                type="submit"
-                className="w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-coral hover:bg-coral/10 transition-colors text-sm font-medium"
-              >
-                <LogOut size={18} />
-                <span>Keluar</span>
-              </button>
-            </form>
+            <button
+              type="button"
+              onClick={handleLogout}
+              disabled={signingOut}
+              className="w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-coral hover:bg-coral/10 transition-colors text-sm font-medium disabled:opacity-50"
+            >
+              <LogOut size={18} />
+              <span>{signingOut ? "Keluar..." : "Keluar"}</span>
+            </button>
           </div>
         </aside>
 
