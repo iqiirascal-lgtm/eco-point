@@ -91,3 +91,25 @@ body {
     font-size: 16px;
   }
 }
+
+/* Student Dashboard: Split Forest Header typography contrast */
+.student-split-main > div:not(.bg-white) > div:first-child:not([class*="bg-"]) > h2,
+.student-split-main > div:not(.bg-white) > div:first-child:not([class*="bg-"]) > div:first-child > h2 {
+  color: #ffffff;
+}
+
+.student-split-main > div:not(.bg-white) > div:first-child:not([class*="bg-"]) > p,
+.student-split-main > div:not(.bg-white) > div:first-child:not([class*="bg-"]) > div:first-child > p {
+  color: rgba(255, 255, 255, 0.86);
+}
+
+.student-split-main .glass-card,
+.student-split-main .glass-card:hover {
+  background: #ffffff;
+  border-color: rgba(45, 106, 79, 0.1);
+}
+
+.student-split-main .glass-card.opacity-70 {
+  opacity: 1 !important;
+  background: #f5f8f6;
+}

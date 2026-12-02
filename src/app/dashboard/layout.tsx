@@ -84,16 +84,7 @@ export default function DashboardLayout({
   ];
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-[#8fbb92] via-[#e2efdf] to-[#f4faf3] relative [font-family:var(--font-poppins)]">
-      {/* Garis kontur dekoratif kanan-atas */}
-      <div
-        className="pointer-events-none absolute top-0 right-0 w-[560px] h-[420px] opacity-30"
-        style={{
-          background:
-            "repeating-radial-gradient(circle at top right, transparent 0 36px, rgba(72,94,41,0.18) 36px 38px)",
-        }}
-      />
-
+    <div className="min-h-screen bg-[#f4f7f4] relative [font-family:var(--font-poppins)]">
       {/* Navigasi Mobile */}
       <MobileNav
         appName="ECO POINT"
@@ -103,8 +94,29 @@ export default function DashboardLayout({
       />
 
       <div className="flex relative">
+        {/* Split Forest Header Banner (Konsep 4) */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 top-0 h-[156px] md:h-[192px] bg-gradient-to-br from-[#2d6a4f] via-[#367c5c] to-[#1e5245] rounded-b-[28px] md:rounded-b-[42px] overflow-hidden shadow-sm z-0"
+        >
+          <div
+            className="absolute -top-16 -right-12 w-72 h-72 rounded-full opacity-20"
+            style={{
+              background:
+                "radial-gradient(circle, rgba(255,255,255,0.55) 0%, transparent 65%)",
+            }}
+          />
+          <div
+            className="absolute -bottom-24 left-1/4 w-80 h-80 rounded-full opacity-15"
+            style={{
+              background:
+                "radial-gradient(circle, rgba(149,213,178,0.65) 0%, transparent 68%)",
+            }}
+          />
+        </div>
+
         {/* Sidebar Desktop */}
-        <aside className="hidden md:flex md:w-56 lg:w-64 shrink-0 bg-white rounded-2xl shadow-lg m-4 p-5 flex-col sticky top-4 h-[calc(100vh-2rem)]">
+        <aside className="hidden md:flex md:w-56 lg:w-64 shrink-0 bg-white rounded-2xl shadow-lg m-4 p-5 flex-col sticky top-4 h-[calc(100vh-2rem)] z-10">
           {/* Branding */}
           <div className="flex items-center gap-3 mb-8">
             <BrandLogo size="md" />
@@ -168,7 +180,7 @@ export default function DashboardLayout({
         </aside>
 
         {/* Konten */}
-        <main className="flex-1 min-w-0 p-4 pb-24 md:pb-6 md:pt-6 md:pr-6 lg:pb-8 lg:pt-8 lg:pr-8 relative z-10">
+        <main className="student-split-main flex-1 min-w-0 p-4 pb-24 md:pb-6 md:pt-6 md:pr-6 lg:pb-8 lg:pt-8 lg:pr-8 relative z-10">
           {children}
         </main>
       </div>

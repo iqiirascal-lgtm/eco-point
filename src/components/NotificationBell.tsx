@@ -93,8 +93,8 @@ export default function NotificationBell({
     const collected: NotificationItem[] = [];
 
     if (role === "admin") {
-      const [pendingSubsRes, pendingClaimsRes, lowStockRes] = await Promise.all(
-        [
+      const [pendingSubsRes, pendingClaimsRes, lowStockRes, dropBoxRes] =
+        await Promise.all([
           supabase
             .from("waste_submissions")
             .select("id, category, created_at, users ( full_name )")
@@ -113,8 +113,10 @@ export default function NotificationBell({
             .lte("stock", 5)
             .order("stock", { ascending: true })
             .limit(4),
-        ],
-      );
+          fetch("/api/dropboxes", { cache: "no-store" })
+            .then((r) => (r.ok ? r.json() : { items: [] }))
+            .catch(() => ({ items: [] })),
+        ]);
 
       for (const sub of pendingSubsRes.data || []) {
         const row = sub as unknown as {
@@ -160,6 +162,31 @@ export default function NotificationBell({
           href: "/admin/merchandise",
           kind: merch.stock === 0 ? "error" : "warning",
         });
+      }
+
+      const dropBoxItems = Array.isArray(dropBoxRes?.items)
+        ? (dropBoxRes.items as Array<{
+            id: string;
+            name: string;
+            status: string;
+            capacity_percent: number;
+            updated_at: string;
+          }>)
+        : [];
+      for (const box of dropBoxItems) {
+        if (box.status === "full" || box.status === "nearly_full") {
+          collected.push({
+            id: `dropbox-${box.id}-${box.status}`,
+            title:
+              box.status === "full"
+                ? "Drop-Box Kampus Penuh"
+                : "Drop-Box Hampir Penuh",
+            description: `${box.name} terisi ${box.capacity_percent}%. Segera jadwalkan pengosongan.`,
+            createdAt: box.updated_at || new Date(currentMs).toISOString(),
+            href: "/admin/dropbox",
+            kind: box.status === "full" ? "error" : "warning",
+          });
+        }
       }
     } else {
       const [subsRes, claimsRes, bonusRes] = await Promise.all([

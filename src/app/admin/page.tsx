@@ -278,6 +278,18 @@ export default function AdminDashboard() {
                     Atur tantangan & bonus poin
                   </p>
                 </Link>
+
+                <Link
+                  href="/admin/dropbox"
+                  className="sm:col-span-2 bg-emerald-50/70 border border-emerald-200/70 rounded-xl p-4 hover:shadow-md transition-shadow"
+                >
+                  <p className="text-sm font-bold text-sage-dark">
+                    Status Drop-Box Kampus
+                  </p>
+                  <p className="text-xs text-darkgray-medium mt-1">
+                    Pantau & perbarui kapasitas titik drop-box UPJ
+                  </p>
+                </Link>
               </div>
             </div>
 

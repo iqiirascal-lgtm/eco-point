@@ -18,6 +18,7 @@ import {
 import { useRouter } from "next/navigation";
 import LevelCard from "@/components/LevelCard";
 import BadgeCollection from "@/components/BadgeCollection";
+import DropBoxStatusWidget from "@/components/DropBoxStatusWidget";
 
 interface Submission {
   id: string;
@@ -295,6 +296,9 @@ export default function DashboardPage() {
 
       {/* Badge Collection - GAMIFIKASI */}
       <BadgeCollection userId={profile?.id || ""} />
+
+      {/* Live Status Drop-Box Kampus */}
+      <DropBoxStatusWidget />
 
       {/* Recent Activity */}
       <div className="bg-white rounded-2xl p-6 shadow-md shadow-sage/10">

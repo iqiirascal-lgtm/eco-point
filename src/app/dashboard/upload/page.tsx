@@ -12,6 +12,7 @@ import {
   X,
 } from "lucide-react";
 import { useRouter } from "next/navigation";
+import DropBoxStatusWidget from "@/components/DropBoxStatusWidget";
 
 // ⚠️ Sesuaikan dengan nama bucket di Supabase Storage Anda (cek menu Storage)
 const BUCKET = "waste-photos";
@@ -512,6 +513,9 @@ export default function UploadPage() {
           )}
         </button>
       </div>
+
+      {/* Live Status Drop-Box Kampus */}
+      <DropBoxStatusWidget compact selectedCategory={category} />
     </div>
   );
 }
