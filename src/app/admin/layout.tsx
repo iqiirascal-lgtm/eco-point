@@ -74,6 +74,7 @@ export default function AdminLayout({
     { href: "/admin/dropbox", label: "Drop-Box", icon: MapPin },
     { href: "/admin/bantuan", label: "Help Desk", icon: LifeBuoy },
     { href: "/admin/mahasiswa", label: "Mahasiswa", icon: Users },
+    { href: "/admin/profile", label: "Profil", icon: User },
   ];
 
   const mobileMenu = [
@@ -139,17 +140,27 @@ export default function AdminLayout({
 
         {/* User + Logout */}
         <div className="border-t border-white/10 pt-4 mt-4">
-          <div className="flex items-center gap-3 mb-3 px-1">
-            <div className="w-10 h-10 rounded-full bg-white/10 text-white flex items-center justify-center font-bold text-sm">
+          <Link
+            href="/admin/profile"
+            className={`flex items-center gap-3 mb-3 px-2 py-2 rounded-xl transition-colors ${
+              pathname === "/admin/profile"
+                ? "bg-white/15 ring-1 ring-white/25"
+                : "hover:bg-white/10"
+            }`}
+            title="Buka halaman Profil Admin"
+          >
+            <div className="w-10 h-10 rounded-full bg-white/10 text-white flex items-center justify-center font-bold text-sm shrink-0">
               {(profile?.full_name || "A").charAt(0).toUpperCase()}
             </div>
-            <div className="overflow-hidden">
+            <div className="overflow-hidden min-w-0">
               <p className="text-sm font-bold text-white truncate">
                 {profile?.full_name || "Admin"}
               </p>
-              <p className="text-[11px] text-white/60">Administrator</p>
+              <p className="text-[11px] text-white/60 truncate">
+                Administrator · Profil
+              </p>
             </div>
-          </div>
+          </Link>
           <button
             type="button"
             onClick={handleLogout}

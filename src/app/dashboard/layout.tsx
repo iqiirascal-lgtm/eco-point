@@ -70,6 +70,7 @@ export default function DashboardLayout({
     { href: "/dashboard/challenges", label: "Misi", icon: Target },
     { href: "/dashboard/history", label: "Riwayat Poin", icon: History },
     { href: "/dashboard/bantuan", label: "Bantuan", icon: HelpCircle },
+    { href: "/dashboard/profile", label: "Profil", icon: User },
   ];
 
   const mobileMenu = [
@@ -156,19 +157,27 @@ export default function DashboardLayout({
 
           {/* User Info + Logout */}
           <div className="border-t border-lightgray pt-4 mt-4">
-            <div className="flex items-center gap-3 mb-3 px-1">
-              <div className="w-10 h-10 rounded-full bg-teal/10 text-teal flex items-center justify-center font-bold text-sm">
+            <Link
+              href="/dashboard/profile"
+              className={`flex items-center gap-3 mb-3 px-2 py-2 rounded-xl transition-colors ${
+                pathname === "/dashboard/profile"
+                  ? "bg-sage/10 ring-1 ring-sage/25"
+                  : "hover:bg-sage/10"
+              }`}
+              title="Buka halaman Profil Saya"
+            >
+              <div className="w-10 h-10 rounded-full bg-teal/10 text-teal flex items-center justify-center font-bold text-sm shrink-0">
                 {(profile?.full_name || "U").charAt(0).toUpperCase()}
               </div>
-              <div className="overflow-hidden">
+              <div className="overflow-hidden min-w-0">
                 <p className="text-sm font-bold text-darkgray truncate">
                   {profile?.full_name || "Mahasiswa"}
                 </p>
-                <p className="text-[11px] text-darkgray-medium">
-                  {profile?.points || 0} Poin
+                <p className="text-[11px] text-darkgray-medium truncate">
+                  {profile?.points || 0} Poin · Profil
                 </p>
               </div>
-            </div>
+            </Link>
             <button
               type="button"
               onClick={handleLogout}
