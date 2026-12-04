@@ -14,6 +14,7 @@ import {
   User,
   Users,
   MapPin,
+  LifeBuoy,
 } from "lucide-react";
 import MobileNav from "@/components/MobileNav";
 import BrandLogo from "@/components/BrandLogo";
@@ -71,6 +72,7 @@ export default function AdminLayout({
     { href: "/admin/klaim", label: "Riwayat Klaim", icon: ClipboardList },
     { href: "/admin/challenges", label: "Kelola Misi", icon: Target },
     { href: "/admin/dropbox", label: "Drop-Box", icon: MapPin },
+    { href: "/admin/bantuan", label: "Help Desk", icon: LifeBuoy },
     { href: "/admin/mahasiswa", label: "Mahasiswa", icon: Users },
   ];
 

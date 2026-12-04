@@ -14,6 +14,7 @@ import {
   LogOut,
   Plus,
   User,
+  HelpCircle,
 } from "lucide-react";
 import MobileNav from "@/components/MobileNav";
 import BrandLogo from "@/components/BrandLogo";
@@ -68,6 +69,7 @@ export default function DashboardLayout({
     { href: "/dashboard/leaderboard", label: "Peringkat", icon: Trophy },
     { href: "/dashboard/challenges", label: "Misi", icon: Target },
     { href: "/dashboard/history", label: "Riwayat Poin", icon: History },
+    { href: "/dashboard/bantuan", label: "Bantuan", icon: HelpCircle },
   ];
 
   const mobileMenu = [

@@ -93,30 +93,38 @@ export default function NotificationBell({
     const collected: NotificationItem[] = [];
 
     if (role === "admin") {
-      const [pendingSubsRes, pendingClaimsRes, lowStockRes, dropBoxRes] =
-        await Promise.all([
-          supabase
-            .from("waste_submissions")
-            .select("id, category, created_at, users ( full_name )")
-            .eq("status", "pending")
-            .order("created_at", { ascending: false })
-            .limit(6),
-          supabase
-            .from("redemptions")
-            .select("id, created_at, users ( full_name ), merchandise ( name )")
-            .eq("status", "pending")
-            .order("created_at", { ascending: false })
-            .limit(6),
-          supabase
-            .from("merchandise")
-            .select("id, name, stock")
-            .lte("stock", 5)
-            .order("stock", { ascending: true })
-            .limit(4),
-          fetch("/api/dropboxes", { cache: "no-store" })
-            .then((r) => (r.ok ? r.json() : { items: [] }))
-            .catch(() => ({ items: [] })),
-        ]);
+      const [
+        pendingSubsRes,
+        pendingClaimsRes,
+        lowStockRes,
+        dropBoxRes,
+        supportRes,
+      ] = await Promise.all([
+        supabase
+          .from("waste_submissions")
+          .select("id, category, created_at, users ( full_name )")
+          .eq("status", "pending")
+          .order("created_at", { ascending: false })
+          .limit(6),
+        supabase
+          .from("redemptions")
+          .select("id, created_at, users ( full_name ), merchandise ( name )")
+          .eq("status", "pending")
+          .order("created_at", { ascending: false })
+          .limit(6),
+        supabase
+          .from("merchandise")
+          .select("id, name, stock")
+          .lte("stock", 5)
+          .order("stock", { ascending: true })
+          .limit(4),
+        fetch("/api/dropboxes", { cache: "no-store" })
+          .then((r) => (r.ok ? r.json() : { items: [] }))
+          .catch(() => ({ items: [] })),
+        fetch("/api/admin/support", { cache: "no-store" })
+          .then((r) => (r.ok ? r.json() : { items: [] }))
+          .catch(() => ({ items: [] })),
+      ]);
 
       for (const sub of pendingSubsRes.data || []) {
         const row = sub as unknown as {
@@ -188,27 +196,56 @@ export default function NotificationBell({
           });
         }
       }
+
+      const supportItems = Array.isArray(supportRes?.items)
+        ? (supportRes.items as Array<{
+            id: string;
+            user_name: string;
+            subject: string;
+            status: string;
+            created_at: string;
+          }>)
+        : [];
+      for (const ticket of supportItems) {
+        if (ticket.status === "open" || ticket.status === "in_progress") {
+          collected.push({
+            id: `support-admin-${ticket.id}-${ticket.status}`,
+            title:
+              ticket.status === "open"
+                ? "Tiket Help Desk Baru"
+                : "Tiket Sedang Diproses",
+            description: `${ticket.user_name}: ${ticket.subject}`,
+            createdAt: ticket.created_at,
+            href: "/admin/bantuan",
+            kind: ticket.status === "open" ? "warning" : "info",
+          });
+        }
+      }
     } else {
-      const [subsRes, claimsRes, bonusRes] = await Promise.all([
-        supabase
-          .from("waste_submissions")
-          .select("id, category, status, points_earned, created_at")
-          .eq("user_id", user.id)
-          .order("created_at", { ascending: false })
-          .limit(6),
-        supabase
-          .from("redemptions")
-          .select("id, status, created_at, merchandise ( name )")
-          .eq("user_id", user.id)
-          .order("created_at", { ascending: false })
-          .limit(5),
-        supabase
-          .from("point_transactions")
-          .select("id, amount, type, description, created_at")
-          .eq("user_id", user.id)
-          .order("created_at", { ascending: false })
-          .limit(8),
-      ]);
+      const [subsRes, claimsRes, bonusRes, studentSupportRes] =
+        await Promise.all([
+          supabase
+            .from("waste_submissions")
+            .select("id, category, status, points_earned, created_at")
+            .eq("user_id", user.id)
+            .order("created_at", { ascending: false })
+            .limit(6),
+          supabase
+            .from("redemptions")
+            .select("id, status, created_at, merchandise ( name )")
+            .eq("user_id", user.id)
+            .order("created_at", { ascending: false })
+            .limit(5),
+          supabase
+            .from("point_transactions")
+            .select("id, amount, type, description, created_at")
+            .eq("user_id", user.id)
+            .order("created_at", { ascending: false })
+            .limit(8),
+          fetch("/api/support", { cache: "no-store" })
+            .then((r) => (r.ok ? r.json() : { items: [] }))
+            .catch(() => ({ items: [] })),
+        ]);
 
       for (const sub of subsRes.data || []) {
         const jenis = sub.category === "plastic" ? "Plastik" : "Kertas";
@@ -317,6 +354,34 @@ export default function NotificationBell({
             href:
               tx.type === "challenge" ? "/dashboard/challenges" : "/dashboard",
             kind: "info",
+          });
+        }
+      }
+
+      const myTickets = Array.isArray(studentSupportRes?.items)
+        ? (studentSupportRes.items as Array<{
+            id: string;
+            subject: string;
+            status: string;
+            admin_reply: string | null;
+            replied_at: string | null;
+            updated_at: string;
+          }>)
+        : [];
+      for (const ticket of myTickets) {
+        if (ticket.admin_reply || ticket.status !== "open") {
+          collected.push({
+            id: `support-user-${ticket.id}-${ticket.status}-${ticket.replied_at || ""}`,
+            title:
+              ticket.status === "resolved"
+                ? "Laporan Bantuan Selesai"
+                : "Pembaruan Tiket Bantuan",
+            description: ticket.admin_reply
+              ? `Balasan admin: ${ticket.admin_reply}`
+              : `Status tiket "${ticket.subject}" sedang diproses admin.`,
+            createdAt: ticket.replied_at || ticket.updated_at,
+            href: "/dashboard/bantuan",
+            kind: ticket.status === "resolved" ? "success" : "info",
           });
         }
       }

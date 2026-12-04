@@ -22,6 +22,7 @@ import {
   Coins,
   Recycle,
   Users,
+  HelpCircle,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase";
 import { getCurrentLevel } from "@/lib/levels";
@@ -377,6 +378,25 @@ export default function ProfileView({ panelRole }: ProfileViewProps) {
             </Link>
           </>
         )}
+
+        <Link
+          href={isAdmin ? "/admin/bantuan" : "/dashboard/bantuan"}
+          className="col-span-2 bg-white rounded-2xl p-4 shadow-sm hover:shadow-md transition-shadow flex items-center gap-3 border border-teal/15"
+        >
+          <div className="w-9 h-9 rounded-xl bg-teal/10 text-teal flex items-center justify-center shrink-0">
+            <HelpCircle size={18} />
+          </div>
+          <div className="min-w-0">
+            <p className="text-xs font-bold text-darkgray truncate">
+              {isAdmin ? "Help Desk Mahasiswa" : "Pusat Bantuan & FAQ"}
+            </p>
+            <p className="text-[11px] text-darkgray-medium truncate">
+              {isAdmin
+                ? "Kelola & balas tiket kendala mahasiswa"
+                : "Lihat FAQ atau kirim laporan kendala ke admin"}
+            </p>
+          </div>
+        </Link>
       </div>
 
       {/* Form Edit Profil */}
