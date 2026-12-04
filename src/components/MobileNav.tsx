@@ -1,9 +1,20 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
+import { ChevronLeft } from "lucide-react";
 import BrandLogo from "@/components/BrandLogo";
 import NotificationBell from "@/components/NotificationBell";
+
+const SUBPAGE_TITLES: Record<string, string> = {
+  "/dashboard/bantuan": "Pusat Bantuan",
+  "/dashboard/leaderboard": "Papan Peringkat",
+  "/dashboard/history": "Riwayat Poin",
+  "/admin/klaim": "Riwayat Klaim",
+  "/admin/dropbox": "Drop-Box Kampus",
+  "/admin/bantuan": "Help Desk",
+  "/admin/mahasiswa": "Data Mahasiswa",
+};
 
 export interface MobileNavItem {
   href: string;
@@ -28,7 +39,19 @@ export default function MobileNav({
   variant = "light",
 }: Props) {
   const pathname = usePathname();
+  const router = useRouter();
   const dark = variant === "dark";
+  const isTopLevelTab = items.some((item) => item.href === pathname);
+  const subpageTitle = SUBPAGE_TITLES[pathname] || appName;
+  const fallbackHref = role === "admin" ? "/admin" : "/dashboard";
+
+  const handleBack = () => {
+    if (typeof window !== "undefined" && window.history.length > 1) {
+      router.back();
+    } else {
+      router.push(fallbackHref);
+    }
+  };
 
   return (
     <>
@@ -40,25 +63,58 @@ export default function MobileNav({
             : "bg-white border-lightgray"
         }`}
       >
-        <div className="flex items-center gap-2.5 min-w-0">
-          <BrandLogo size="sm" variant={variant} />
-          <div className="min-w-0">
-            <h1
-              className={`text-sm font-bold [font-family:var(--font-geom)] tracking-wide truncate ${
-                dark ? "text-white" : "text-darkgray"
-              }`}
-            >
-              {appName}
-            </h1>
-            <p
-              className={`text-[10px] leading-tight truncate ${
-                dark ? "text-white/60" : "text-darkgray-medium"
-              }`}
-            >
-              {panelLabel}
-            </p>
+        {isTopLevelTab ? (
+          <div className="flex items-center gap-2.5 min-w-0">
+            <BrandLogo size="sm" variant={variant} />
+            <div className="min-w-0">
+              <h1
+                className={`text-sm font-bold [font-family:var(--font-geom)] tracking-wide truncate ${
+                  dark ? "text-white" : "text-darkgray"
+                }`}
+              >
+                {appName}
+              </h1>
+              <p
+                className={`text-[10px] leading-tight truncate ${
+                  dark ? "text-white/60" : "text-darkgray-medium"
+                }`}
+              >
+                {panelLabel}
+              </p>
+            </div>
           </div>
-        </div>
+        ) : (
+          <div className="flex items-center gap-2 min-w-0">
+            <button
+              type="button"
+              onClick={handleBack}
+              aria-label="Kembali"
+              className={`w-9 h-9 rounded-xl flex items-center justify-center transition-colors shrink-0 cursor-pointer ${
+                dark
+                  ? "bg-white/10 text-white hover:bg-white/20"
+                  : "bg-sage/10 text-sage-dark hover:bg-sage/20"
+              }`}
+            >
+              <ChevronLeft size={20} />
+            </button>
+            <div className="min-w-0">
+              <h1
+                className={`text-sm font-bold [font-family:var(--font-bricolage)] truncate ${
+                  dark ? "text-white" : "text-darkgray"
+                }`}
+              >
+                {subpageTitle}
+              </h1>
+              <p
+                className={`text-[10px] leading-tight truncate ${
+                  dark ? "text-white/60" : "text-darkgray-medium"
+                }`}
+              >
+                {panelLabel}
+              </p>
+            </div>
+          </div>
+        )}
 
         <NotificationBell role={role} variant={variant} />
       </header>
